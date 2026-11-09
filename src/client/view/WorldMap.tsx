@@ -77,7 +77,8 @@ type Geo = {
 type DecorGeo = {
   id: string;
   name: string;
-  url: string;
+  /** 8-frame idle sheet, stepped like the pins'. */
+  sheet: string;
   w: number;
   h: number;
   left: number;
@@ -124,6 +125,10 @@ const PIN_SIZE: Record<string, { h: number; fms?: number }> = {
   mountain: { h: 148 },
   castle: { h: 200, fms: 150 },
 };
+
+/** Per-frame duration of a decor sheet: the windmill does a quarter turn
+ *  (one loop of its 4-fold sails) every 8 frames. */
+const DECOR_FMS = 200;
 
 const pct = (v: string | undefined): number | undefined =>
   v === undefined ? undefined : parseFloat(v);
@@ -459,7 +464,7 @@ export class WorldMap extends Component<WorldMapProps, WorldMapState> {
       return {
         id: d.id,
         name: d.name,
-        url: mapPinUrlFor(d.pin, 'Default'),
+        sheet: FX + 'map-anim/' + d.pin + '_Default.png',
         w,
         h,
         left:
@@ -470,7 +475,7 @@ export class WorldMap extends Component<WorldMapProps, WorldMapState> {
     });
   }
 
-  /** A still, untappable sprite. It stands up with the other pins when the
+  /** An untappable sprite playing its idle sheet. It stands up with the other pins when the
    *  world tips back, and drops out like them when it sits nearer the camera
    *  than the focused location. */
   private renderDecor(d: DecorGeo, F: boolean, fg: Geo, pitch: number) {
@@ -498,8 +503,9 @@ export class WorldMap extends Component<WorldMapProps, WorldMapState> {
               : 'transform 520ms cubic-bezier(.3,1.6,.5,1) 60ms'
             : 'transform 260ms cubic-bezier(.5,0,.5,1), opacity 200ms ease',
           opacity: F && nearer ? 0 : 1,
-          background: 'url(' + d.url + ') 0 0/100% 100% no-repeat',
+          background: 'url(' + d.sheet + ') 0 0/800% 100% no-repeat',
           imageRendering: 'pixelated',
+          animation: 'wmSheet ' + 8 * DECOR_FMS + 'ms steps(8) infinite',
           pointerEvents: 'none',
         }}
       />
