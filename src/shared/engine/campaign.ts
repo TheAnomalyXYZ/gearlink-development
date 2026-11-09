@@ -219,10 +219,38 @@ export type PinState = 'Default' | 'Active' | 'Locked';
 export const mapPinUrlFor = (pin: string, state: PinState): string =>
   '/art/PocketKnights/Map/' + pin + '_' + state + '.png';
 
+/** Scenery the map draws but nobody fights at: Neura Knights' Training
+ *  Grounds town, kept so the bottom of the road is not bare grass. It is not
+ *  a location - no battle, no lock, no tap. Same placement fields as a
+ *  `Location`, so it sits where Neura Knights put it on the shared Base.png. */
+export type MapDecor = {
+  id: string;
+  name: string;
+  pin: string;
+  at: { top?: string; bottom?: string; left?: string; right?: string };
+  /** Sprite size in pixels of the 384px-wide map art. */
+  pinW: number;
+  pinH: number;
+};
+
+export const MAP_DECOR: MapDecor[] = [
+  {
+    id: 'training',
+    name: 'TRAINING GROUNDS',
+    pin: '01_Town',
+    at: { bottom: '14%', right: '2.75%' },
+    pinW: 150,
+    pinH: 134,
+  },
+];
+
 /** Every pin sprite the map can draw - what the asset test and the art sync
  *  both walk. */
-export const MAP_PIN_URLS: string[] = LOCATIONS.flatMap((l) =>
-  (['Default', 'Active', 'Locked'] as PinState[]).map((st) =>
-    mapPinUrlFor(l.pin, st)
-  )
-);
+export const MAP_PIN_URLS: string[] = [
+  ...LOCATIONS.flatMap((l) =>
+    (['Default', 'Active', 'Locked'] as PinState[]).map((st) =>
+      mapPinUrlFor(l.pin, st)
+    )
+  ),
+  ...MAP_DECOR.map((d) => mapPinUrlFor(d.pin, 'Default')),
+];

@@ -8,6 +8,7 @@ import type {
 import {
   LOCATIONS,
   MAP_ART,
+  MAP_DECOR,
   mapPinUrlFor,
 } from '../../shared/engine/campaign.js';
 
@@ -71,6 +72,16 @@ type Geo = {
   top: number;
   ax: number;
   ay: number;
+};
+
+type DecorGeo = {
+  id: string;
+  name: string;
+  url: string;
+  w: number;
+  h: number;
+  left: number;
+  top: number;
 };
 
 type PinHandlers = {
@@ -431,6 +442,68 @@ export class WorldMap extends Component<WorldMapProps, WorldMapState> {
           : WH - ((L.at.bottom ?? 0) / 100) * WH - h;
       return { L, w, h, left, top, ax: left + w / 2, ay: top + h };
     });
+  }
+
+  /** Scenery sprites (MAP_DECOR), placed the same way as the pins. */
+  private decorGeo(sw: number): DecorGeo[] {
+    const s = sw / ART_W;
+    const WW = sw;
+    const WH = ART_H * s;
+    return MAP_DECOR.map((d) => {
+      const w = d.pinW * s;
+      const h = d.pinH * s;
+      const left = pct(d.at.left);
+      const right = pct(d.at.right) ?? 0;
+      const top = pct(d.at.top);
+      const bottom = pct(d.at.bottom) ?? 0;
+      return {
+        id: d.id,
+        name: d.name,
+        url: mapPinUrlFor(d.pin, 'Default'),
+        w,
+        h,
+        left:
+          left !== undefined ? (left / 100) * WW : WW - (right / 100) * WW - w,
+        top:
+          top !== undefined ? (top / 100) * WH : WH - (bottom / 100) * WH - h,
+      };
+    });
+  }
+
+  /** A still, untappable sprite. It stands up with the other pins when the
+   *  world tips back, and drops out like them when it sits nearer the camera
+   *  than the focused location. */
+  private renderDecor(d: DecorGeo, F: boolean, fg: Geo, pitch: number) {
+    const nearer = d.top + d.h > fg.ay + 2;
+    return (
+      <div
+        key={'decor-' + d.id}
+        role="img"
+        aria-label={d.name}
+        data-decor={d.id}
+        style={{
+          position: 'absolute',
+          left: d.left + 'px',
+          top: d.top + 'px',
+          width: d.w + 'px',
+          height: d.h + 'px',
+          transformStyle: 'preserve-3d',
+          transformOrigin: '50% 100%',
+          transform:
+            'translateZ(1px) ' +
+            (F && !nearer ? 'rotateX(' + -pitch + 'deg)' : 'rotateX(0deg)'),
+          transition: F
+            ? nearer
+              ? 'transform 200ms ease, opacity 220ms ease'
+              : 'transform 520ms cubic-bezier(.3,1.6,.5,1) 60ms'
+            : 'transform 260ms cubic-bezier(.5,0,.5,1), opacity 200ms ease',
+          opacity: F && nearer ? 0 : 1,
+          background: 'url(' + d.url + ') 0 0/100% 100% no-repeat',
+          imageRendering: 'pixelated',
+          pointerEvents: 'none',
+        }}
+      />
+    );
   }
 
   private focus(id: string): void {
@@ -881,6 +954,9 @@ export class WorldMap extends Component<WorldMapProps, WorldMapState> {
                     pointerEvents: 'none',
                   }}
                 />
+                {this.decorGeo(sw).map((d) =>
+                  this.renderDecor(d, F, fg, pitch)
+                )}
                 {G.map((g, gi) =>
                   this.renderPin(g, gi, {
                     sel,
@@ -1111,11 +1187,7 @@ export class WorldMap extends Component<WorldMapProps, WorldMapState> {
     const dur = 8 * L.fms;
     const frameAnim = locked
       ? 'none'
-      : 'wmSheet ' +
-        dur +
-        'ms steps(8) ' +
-        (-(gi * 170) % dur) +
-        'ms infinite';
+      : 'wmSheet ' + dur + 'ms steps(8) ' + (-(gi * 170) % dur) + 'ms infinite';
 
     return (
       <div
