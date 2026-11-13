@@ -5,6 +5,7 @@ import './view/worldMap.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { GearLinkApp } from './GearLinkApp.js';
+import { installHoldScroll } from './fx/holdScroll.js';
 import { installScrollHints } from './fx/scrollHints.js';
 import { prefetchBoot } from './state/boot.js';
 import { preloadWorldMap } from './view/worldMapChunk.js';
@@ -22,3 +23,6 @@ createRoot(document.getElementById('root')!).render(
 
 // The scrollbar is hidden app-wide; these chevrons say "more this way" instead.
 installScrollHints();
+
+// Drags on the board, map and sliders must not scroll the webview under them.
+installHoldScroll();

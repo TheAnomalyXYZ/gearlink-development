@@ -416,6 +416,11 @@ export class WorldMap extends Component<WorldMapProps, WorldMapState> {
     this.flashEl = el;
   };
 
+  /** Whether the art is taller than the stage, so a vertical drag pans it. */
+  private canPan(sw: number, sh: number): boolean {
+    return (sw / ART_W) * ART_H > sh + 1;
+  }
+
   private clampPan(p: number, sw: number, sh: number): number {
     const wh = (sw / ART_W) * ART_H;
     return Math.max(Math.min(0, sh - wh), Math.min(0, p));
@@ -655,7 +660,15 @@ export class WorldMap extends Component<WorldMapProps, WorldMapState> {
     }
     if (!this.drag) return;
     const d = e.clientY - this.drag.y;
-    if (Math.abs(d) > 6) this.moved = true;
+    if (!this.moved && Math.abs(d) > 6) {
+      this.moved = true;
+      // Keep the pan alive if the finger slides off the stage or over a pin.
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        /* capture only keeps the drag alive off the stage */
+      }
+    }
     if (this.moved)
       this.setState({
         pan: this.clampPan(this.drag.pan + d, this.state.sw, this.state.sh),
@@ -734,6 +747,9 @@ export class WorldMap extends Component<WorldMapProps, WorldMapState> {
       >
         <div
           ref={this.stageRef}
+          data-hold-scroll={
+            phase === 'map' && this.canPan(sw, sh) ? '' : undefined
+          }
           onPointerDown={this.onDown}
           onPointerMove={this.onMove}
           onPointerUp={this.onUp}

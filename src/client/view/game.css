@@ -2720,3 +2720,11 @@ html[data-post] .gl-shell {
     animation: none !important;
   }
 }
+
+/* A scroll pane that hits its end must not hand the rest of the swipe to the
+   page (the feed inline, the webview's bounce expanded): the list just stops.
+   Only scroll containers act on this, so the blanket rule is harmless. */
+.gl-shell,
+.gl-shell * {
+  overscroll-behavior: contain;
+}

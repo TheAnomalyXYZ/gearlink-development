@@ -73,6 +73,7 @@ export const VolumeSlider = ({
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={value}
+      data-hold-scroll=""
       onPointerDown={onDown}
       onPointerMove={onMove}
       onKeyDown={onKey}
