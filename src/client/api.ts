@@ -48,11 +48,28 @@ import type { HeroClass } from '../shared/engine/types.js';
 class ApiError extends Error {
   /** Set when a run was refused for its seed: the one to fight on next. */
   readonly nextSeed: number | null;
-  constructor(message: string, nextSeed: number | null = null) {
+  /** The HTTP status, or null when the answer was not the app's own. */
+  readonly status: number | null;
+  constructor(
+    message: string,
+    nextSeed: number | null = null,
+    status: number | null = null
+  ) {
     super(message);
     this.nextSeed = nextSeed;
+    this.status = status;
   }
 }
+
+/** Whether sending the same request again could still land: the network
+ *  dropped it, the server fell over, or the player's lock stayed busy. A
+ *  refusal (a 4xx, or a 409 naming the next seed) would only be refused
+ *  again. */
+export const isRetryableError = (e: unknown): boolean =>
+  !(e instanceof ApiError) ||
+  e.status === null ||
+  e.status >= 500 ||
+  (e.status === 409 && e.nextSeed === null);
 
 /** A 409 with no seed attached means the player's previous write was still
  *  landing; the request never ran, so it is safe to send again. */
@@ -115,7 +132,7 @@ const call = async <T>(
       json && typeof json === 'object' && 'message' in json
         ? String(json.message)
         : 'Request failed (' + res.status + ')';
-    throw new ApiError(msg, nextSeed);
+    throw new ApiError(msg, nextSeed, res.status);
   }
 };
 

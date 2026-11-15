@@ -15,7 +15,14 @@
  */
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { redis } from '@devvit/web/server';
-import { acquireLock, releaseLock, takeKey } from '../../shared/lock.js';
+import {
+  LOCK_MAX_HOLD_MS,
+  LOCK_RENEW_MS,
+  acquireLock,
+  releaseLock,
+  renewLock,
+  takeKey,
+} from '../../shared/lock.js';
 
 /** Thrown when the lock stayed taken through every retry. The api answers
  *  it with a 409 the client can simply retry. */
@@ -37,9 +44,19 @@ export const withLock = async <T>(
   if (mine?.has(key)) return await fn();
   const token = await acquireLock(redis, key);
   if (!token) throw new BusyError();
+  // Keep the lock ours for as long as the handler is still working.
+  const since = Date.now();
+  const renew = setInterval(() => {
+    if (Date.now() - since > LOCK_MAX_HOLD_MS) clearInterval(renew);
+    else
+      void renewLock(redis, key, token).catch((err: unknown) =>
+        console.error('lock renew failed: ' + String(err))
+      );
+  }, LOCK_RENEW_MS);
   try {
     return await held.run(new Set([...(mine ?? []), key]), fn);
   } finally {
+    clearInterval(renew);
     await releaseLock(redis, key, token).catch((err: unknown) =>
       console.error('lock release failed: ' + String(err))
     );

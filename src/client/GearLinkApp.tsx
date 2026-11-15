@@ -102,8 +102,9 @@ import type {
   Profile,
   ShareOutcome,
   SubmitRunRequest,
+  SubmitRunResponse,
 } from '../shared/api.js';
-import { ApiError, api } from './api.js';
+import { ApiError, api, isRetryableError } from './api.js';
 import {
   DEFAULT_VOLUMES,
   audio,
@@ -182,9 +183,12 @@ import { juice } from './juice.js';
 import * as victory from './fx/scenes.js';
 import {
   clearLiveRun,
+  clearUnsentRun,
   isPostMode,
   loadLiveRun,
+  loadUnsentRun,
   saveLiveRun,
+  saveUnsentRun,
   setGoTo,
   takeGoTo,
 } from './postMode.js';
@@ -235,6 +239,27 @@ const isLiveRun = (v: unknown): v is { spec: RunSpec; moves: number[][] } => {
     Array.isArray(s.levels) &&
     s.levels.every((l: unknown) => typeof l === 'number')
   );
+};
+
+/** Waits between the extra tries a run submission gets before it is kept
+ *  for later: enough to ride out a dropped connection on mobile. */
+const SUBMIT_RETRY_MS = [1000, 2500];
+
+/** Submit a run, trying again while the failure is one a resend could fix.
+ *  Safe to repeat: the server banks a transcript at most once, and a resend
+ *  after a lost answer just comes back as a 409 naming the next seed. */
+const submitWithRetry = async (
+  run: SubmitRunRequest
+): Promise<SubmitRunResponse> => {
+  for (let i = 0; ; i++) {
+    try {
+      return await api.submitRun(run);
+    } catch (e) {
+      const wait = SUBMIT_RETRY_MS[i];
+      if (wait === undefined || !isRetryableError(e)) throw e;
+      await new Promise((r) => setTimeout(r, wait));
+    }
+  }
 };
 
 type TimerKey =
@@ -327,6 +352,9 @@ export class GearLinkApp extends Component<GearLinkProps, AppState> {
   private seed: number | null = null;
   private seedReq: Promise<number> | null = null;
   private starting = false;
+  /** A finished battle whose submission never got an answer, kept (here and
+   *  in storage) to send again before the next battle burns its seed. */
+  private unsent: { spec: RunSpec; moves: number[][] } | null = null;
 
   private duelRngs: Record<string, () => number> = {};
   /** The server's token for the duel in flight; its result must carry it. */
@@ -499,6 +527,7 @@ export class GearLinkApp extends Component<GearLinkProps, AppState> {
             else this.openDuelSetup(foe);
             return;
           }
+          this.adoptUnsentRun(res.nextSeed);
           if (res.daily) {
             // The post plays it inline, straight into the battle; the full
             // game picks up a battle the post handed it, else the build.
@@ -1511,6 +1540,16 @@ export class GearLinkApp extends Component<GearLinkProps, AppState> {
    *  so the fight starts at once; otherwise it starts when the seed lands. */
   startRun = (): void => {
     if (this.state.picked.length !== 5 || this.starting) return;
+    // A battle that never reached the server goes first: the new one would
+    // burn the seed it was fought on.
+    if (this.unsent) {
+      this.starting = true;
+      void this.sendUnsentRun().finally(() => {
+        this.starting = false;
+        this.startRun();
+      });
+      return;
+    }
     if (this.seed !== null) {
       this.beginRun(this.seed);
       return;
@@ -1570,7 +1609,7 @@ export class GearLinkApp extends Component<GearLinkProps, AppState> {
     const moves = this.moves;
     this.moves = [];
     // Submitting burns the seed on the server; the answer carries the next.
-    const req = api.submitRun({ ...spec, moves });
+    const req = submitWithRetry({ ...spec, moves });
     void this.awaitSeed(req.then((r) => r.nextSeed));
     try {
       const res = await req;
@@ -1595,6 +1634,13 @@ export class GearLinkApp extends Component<GearLinkProps, AppState> {
       this.settleRunDone(res);
       this.refreshQuests();
     } catch (e) {
+      // Lost on the way rather than refused: keep the transcript and send it
+      // again before the next battle (or on the next visit). The server
+      // replays it the same either way, and its seed is still pending.
+      if (isRetryableError(e)) {
+        this.unsent = { spec, moves };
+        saveUnsentRun(this.unsent);
+      }
       this.settleRunDone(null);
       // The run is over on screen either way; say plainly that it did not bank.
       this.setState({
@@ -1603,6 +1649,45 @@ export class GearLinkApp extends Component<GearLinkProps, AppState> {
         runBanked: 'failed',
       });
       this.fail(e);
+    }
+  }
+
+  /** At boot: pick a stored unsent battle back up - only while its seed is
+   *  still the one the server is holding, or it can never bank. */
+  private adoptUnsentRun(pendingSeed: number): void {
+    const v = loadUnsentRun();
+    if (isLiveRun(v) && v.spec.seed === pendingSeed) this.unsent = v;
+    else clearUnsentRun();
+  }
+
+  /** Send the kept battle once more. Whatever happens it is not kept again:
+   *  this runs right before a new battle, which would burn its seed anyway. */
+  private async sendUnsentRun(): Promise<void> {
+    const u = this.unsent;
+    this.unsent = null;
+    clearUnsentRun();
+    if (!u) return;
+    const req = submitWithRetry({ ...u.spec, moves: u.moves });
+    void this.awaitSeed(req.then((r) => r.nextSeed));
+    try {
+      const res = await req;
+      this.noteFlairs(res.profile);
+      this.setState({
+        profile: res.profile,
+        leaderboard: res.leaderboard,
+        solo: res.soloBoard,
+        soloGroup: res.soloGroup,
+        soloAlert: null,
+      });
+      this.refreshQuests();
+      safeToast(
+        showToast,
+        'Your last battle was saved' +
+          (res.coinsEarned > 0 ? ': +' + res.coinsEarned + ' coins.' : '.')
+      );
+    } catch {
+      /* Already banked elsewhere, refused, or still unreachable: the new
+         battle goes ahead on whatever seed the server hands out. */
     }
   }
 
@@ -3046,7 +3131,11 @@ export class GearLinkApp extends Component<GearLinkProps, AppState> {
         }
         audio.play('coins');
         if (r.openPackId)
-          this.openPackFrom(r.openPackId, 'shop', fxh?.rect ? fxh.rect() : null);
+          this.openPackFrom(
+            r.openPackId,
+            'shop',
+            fxh?.rect ? fxh.rect() : null
+          );
         else {
           fxh?.settle?.();
           if (r.message) safeToast(showToast, r.message);

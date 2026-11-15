@@ -136,6 +136,9 @@ export const recordSoloRun = async (
     score: number;
     /** The player's division, which seats them on their first run. */
     division: DivisionId;
+    /** Fought to its end. Only these count toward SOLO_MIN_RUNS, so a
+     *  battle quit at once cannot make a player prize-eligible. */
+    finished: boolean;
   }
 ): Promise<SoloRunResult> => {
   const week = soloWeekNow();
@@ -153,7 +156,7 @@ export const recordSoloRun = async (
     username: run.username,
     hero: gained > 0 || !meta.hero ? run.hero : meta.hero,
     chain: Math.max(meta.chain ?? 0, run.chain),
-    runs: (meta.runs ?? 0) + 1,
+    runs: (meta.runs ?? 0) + (run.finished ? 1 : 0),
   };
   await redis.hSet(metaKey(week), { [userId]: JSON.stringify(next) });
   const ref = await joinGroup(week, userId, run.division);

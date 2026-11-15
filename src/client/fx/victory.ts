@@ -52,7 +52,8 @@ const FLAVOR: Record<string, string> = {
   dead: 'The guard hits hard. A stronger shield might hold.',
   stuck:
     'No legal link left and no bomb to break the board open. Keep a playable colour in reserve.',
-  unsaved: 'This battle could not be saved, so it paid out nothing.',
+  unsaved:
+    'This battle has not been saved yet. It will be sent again before your next fight.',
 };
 
 export type EndReason = 'won' | 'dead' | 'stuck';

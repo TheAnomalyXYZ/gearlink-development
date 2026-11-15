@@ -154,6 +154,7 @@ import {
   duelDayOf,
   duelSecondsCredible,
   DUEL_RANKED_PER_DAY,
+  DUEL_ENABLED,
   reviveCost,
   applyXp,
   xpLines,
@@ -214,6 +215,21 @@ const locked: MiddlewareHandler = async (c, next) => {
   if (!me) return unauthorised(c);
   await withProfileLock(me.userId, next);
 };
+
+/**
+ * While duels are switched off the client only greys them out - the routes
+ * have to refuse too, or a script could still farm trophies (and the league's
+ * gem prizes) through a mode nobody can see. Dismissing an old prize notice
+ * stays open.
+ */
+api.use('/duel/*', async (c, next) => {
+  if (!DUEL_ENABLED && c.req.path !== '/api/duel/prize/seen')
+    return c.json<ErrorResponse>(
+      { status: 'error', message: 'Duels are not open yet.' },
+      403
+    );
+  await next();
+});
 
 api.get('/init', async (c) => {
   const me = who();
@@ -336,6 +352,10 @@ api.get('/leaderboard', async (c) => {
   });
 });
 
+/** How long after a Daily Battle's day ends a battle fought on it may still
+ *  bank past the player's frontier. */
+const DAILY_SUBMIT_GRACE_MS = 2 * 60 * 60 * 1000;
+
 /** A run on a seed that is not the pending one: answered with the seed the
  *  next battle should use, so the client can carry straight on. */
 const staleSeed = async (c: HonoContext, me: Who) =>
@@ -399,7 +419,12 @@ api.post('/run', locked, async (c) => {
      ascension from a Castle the map has not reached. */
   const beyond = locIdx > profile.progress;
   const daily = await readDailyBattle(me.postId).catch(() => null);
-  if (beyond && locId !== daily?.locationId)
+  // Only while the day lasts (plus a grace for a battle begun just before the
+  // turn): an old Daily post would otherwise be a standing pass to deep,
+  // depth-paid locations the map has not opened.
+  const dailyLive =
+    daily !== null && Date.now() < daily.endsAt + DAILY_SUBMIT_GRACE_MS;
+  if (beyond && !(dailyLive && locId === daily.locationId))
     return c.json<ErrorResponse>(
       { status: 'error', message: 'that location is still locked' },
       400
@@ -459,6 +484,10 @@ api.post('/run', locked, async (c) => {
   await clearPaidRevives(me.userId, body.seed);
 
   const { score, payScore, state, won, waveCount } = replay;
+  // Fought to its end - won, lost or stuck - rather than quit (or sent with
+  // no moves at all). Only those count as battles for quests and the solo
+  // board's run minimum.
+  const finished = replay.ended !== 'ended';
   // The subreddit's war chest pays every battle a share more while it is full.
   const chestBonusPct = await liveChestBonusPct().catch(() => 0);
   // Coins pay on the score before the revive cut: a revive is paid for once.
@@ -530,6 +559,7 @@ api.post('/run', locked, async (c) => {
   await recordQuestEvents(
     me.userId,
     runQuestEvents({
+      finished,
       won,
       king: isKing,
       waves: state.wavesCleared,
@@ -573,6 +603,7 @@ api.post('/run', locked, async (c) => {
     locationId: locId,
     score,
     division: profile.soloDiv,
+    finished,
   });
 
   const reloaded = loadProfile(me.userId, me.username).then((p) =>
@@ -936,9 +967,7 @@ api.get('/shop/deals', async (c) => {
 api.post('/shop/deal', locked, async (c) => {
   const me = who();
   if (!me) return unauthorised(c);
-  const body = (await c.req
-    .json()
-    .catch(() => null)) as BuyDealRequest | null;
+  const body = (await c.req.json().catch(() => null)) as BuyDealRequest | null;
   const board = await loadDealsBoard(me.userId);
   if (typeof body?.dayKey === 'string' && body.dayKey !== board.dayKey)
     return c.json<ErrorResponse>(
@@ -1334,6 +1363,10 @@ const snoovatarOf = async (username: string): Promise<string> => {
   }
 };
 
+/** Challenge posts one player may make per UTC day. Each is a real post in
+ *  the subreddit, so an unbounded endpoint would be a spam cannon. */
+const CHALLENGE_POSTS_PER_DAY = 3;
+
 /** Share a new loadout as a post, so the challenge reaches people who are not
  *  in the app. Only a LISTED player can post one - a challenge nobody can
  *  answer from the lobby would be an empty invitation. */
@@ -1346,6 +1379,24 @@ api.post('/duel/challenge', async (c) => {
       { status: 'error', message: 'list your loadout before challenging' },
       400
     );
+  // Counted before posting, so requests racing in together cannot all slip
+  // under the cap; handed back if the post itself fails.
+  const capKey = `challengeday:${me.userId}:${duelDayOf(Date.now())}`;
+  const posted = await redis.incrBy(capKey, 1);
+  if (posted === 1) await redis.expire(capKey, 2 * 24 * 60 * 60);
+  if (posted > CHALLENGE_POSTS_PER_DAY) {
+    await redis.incrBy(capKey, -1);
+    return c.json<ErrorResponse>(
+      {
+        status: 'error',
+        message:
+          'You have posted ' +
+          CHALLENGE_POSTS_PER_DAY +
+          ' challenges today - try again tomorrow.',
+      },
+      429
+    );
+  }
   try {
     const post = await createChallengePost(
       me.userId,
@@ -1362,6 +1413,7 @@ api.post('/duel/challenge', async (c) => {
     });
   } catch (e) {
     console.error('challenge post failed: ' + String(e));
+    await redis.incrBy(capKey, -1).catch(() => undefined);
     return c.json<ErrorResponse>(
       { status: 'error', message: 'could not post that challenge' },
       500
@@ -1475,11 +1527,12 @@ api.post('/duel/result', locked, async (c) => {
   // band this player is matched in - otherwise a climber keeps being offered to
   // the rung they left.
   if (trophies !== profile.trophies) await syncPoolScore(me.userId, trophies);
-  // Quests count the same bounded result the trophies do, so an implausible
-  // duel advances neither.
+  // Quests count the same bounded result the trophies do: an implausible
+  // duel advances neither, and nor does a friendly one, which has no daily
+  // cap to bound a reported win.
   if (ranked) await countDuel(me.userId);
   if (credible) await recordDuel(ranked, !!body.won);
-  if (credible)
+  if (ranked)
     await recordQuestEvents(me.userId, [
       { metric: 'duels', amount: 1 },
       { metric: 'duelWins', amount: body.won ? 1 : 0 },

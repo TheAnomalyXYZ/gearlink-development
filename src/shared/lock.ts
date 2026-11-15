@@ -12,6 +12,11 @@
 export type LockTx = {
   multi(): Promise<void>;
   del(...keys: string[]): Promise<unknown>;
+  set(
+    key: string,
+    value: string,
+    options?: { expiration?: Date }
+  ): Promise<unknown>;
   exec(): Promise<unknown[] | null>;
   unwatch(): Promise<unknown>;
 };
@@ -29,6 +34,13 @@ export type LockStore = {
 /** Long enough for the slowest handler (a run submit is a couple of dozen
  *  round trips), short enough that a crashed request frees the player fast. */
 export const LOCK_TTL_MS = 8_000;
+/** How often a held lock is renewed while its handler is still working, so
+ *  one slow request (a Reddit call, a long replay) cannot outlive its lock
+ *  and write stale numbers over a request that took the lock after it. */
+export const LOCK_RENEW_MS = 3_000;
+/** Renewal stops after this long, so a request that hangs still frees the
+ *  player eventually. */
+export const LOCK_MAX_HOLD_MS = 60_000;
 /** Tries before giving up: with the backoff below, about two seconds. */
 export const LOCK_ATTEMPTS = 8;
 
@@ -76,6 +88,26 @@ export const acquireLock = async (
     if (await tryLock(store, key, token, opts.ttlMs)) return token;
   }
   return null;
+};
+
+/** Push the lock's expiry out again - only if it is still ours. True if it
+ *  was renewed. */
+export const renewLock = async (
+  store: LockStore,
+  key: string,
+  token: string,
+  ttlMs = LOCK_TTL_MS,
+  now = Date.now()
+): Promise<boolean> => {
+  const txn = await store.watch(key);
+  if ((await store.get(key)) !== token) {
+    await txn.unwatch();
+    return false;
+  }
+  await txn.multi();
+  await txn.set(key, token, { expiration: new Date(now + ttlMs) });
+  const done = await txn.exec();
+  return done !== null && done.length > 0;
 };
 
 /**

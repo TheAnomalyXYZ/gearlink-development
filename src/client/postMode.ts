@@ -61,3 +61,33 @@ export const loadLiveRun = (): unknown => {
     return null;
   }
 };
+
+/** A finished battle the server never got an answer back for, kept so it can
+ *  be sent again rather than lost. Checked by the reader, since it comes back
+ *  out of storage. */
+const UNSENT_KEY = 'gl:unsentRun';
+
+export const saveUnsentRun = (r: {
+  spec: unknown;
+  moves: number[][];
+}): void => {
+  try {
+    localStorage.setItem(UNSENT_KEY, JSON.stringify(r));
+  } catch {
+    /* storage off: the retry only lasts this visit */
+  }
+};
+export const clearUnsentRun = (): void => {
+  try {
+    localStorage.removeItem(UNSENT_KEY);
+  } catch {
+    /* storage off */
+  }
+};
+export const loadUnsentRun = (): unknown => {
+  try {
+    return JSON.parse(localStorage.getItem(UNSENT_KEY) ?? 'null');
+  } catch {
+    return null;
+  }
+};

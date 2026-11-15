@@ -214,15 +214,21 @@ export const rewardLabel = (r: QuestReward): string =>
 
 export type QuestEvent = { metric: QuestMetric; amount: number };
 
-/** What a banked run is worth to the quest board. */
+/** What a banked run is worth to the quest board. Only a battle fought to
+ *  its end (won, lost or stuck) counts as one fought: a transcript quit
+ *  early - or sent with no moves at all - would otherwise tick "fight N
+ *  battles" for free. */
 export const runQuestEvents = (r: {
+  finished: boolean;
   won: boolean;
   king: boolean;
   waves: number;
   chain: number;
   coins: number;
 }): QuestEvent[] => {
-  const out: QuestEvent[] = [{ metric: 'battles', amount: 1 }];
+  const out: QuestEvent[] = r.finished
+    ? [{ metric: 'battles', amount: 1 }]
+    : [];
   if (r.won) out.push({ metric: 'wins', amount: 1 });
   if (r.king) out.push({ metric: 'kings', amount: 1 });
   if (r.waves > 0) out.push({ metric: 'waves', amount: r.waves });

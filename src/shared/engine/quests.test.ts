@@ -106,6 +106,7 @@ void test('the board sorts claimable, then in progress, then done', () => {
 
 void test('a run reports only what it actually did', () => {
   const lost = runQuestEvents({
+    finished: true,
     won: false,
     king: false,
     waves: 0,
@@ -114,6 +115,7 @@ void test('a run reports only what it actually did', () => {
   });
   assert.deepEqual(lost, [{ metric: 'battles', amount: 1 }]);
   const king = runQuestEvents({
+    finished: true,
     won: true,
     king: true,
     waves: 5,
@@ -124,6 +126,16 @@ void test('a run reports only what it actually did', () => {
     king.map((e) => e.metric),
     ['battles', 'wins', 'kings', 'waves', 'chain', 'coins']
   );
+  // A battle quit before it ended - or never started - is not one fought.
+  const quit = runQuestEvents({
+    finished: false,
+    won: false,
+    king: false,
+    waves: 0,
+    chain: 0,
+    coins: 0,
+  });
+  assert.deepEqual(quit, []);
 });
 
 void test('reward labels read as the wallet does', () => {

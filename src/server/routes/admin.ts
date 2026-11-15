@@ -288,6 +288,7 @@ const wipePlayer = (userId: string): Promise<void> =>
       profileKey(userId),
       `open:${userId}`,
       `runseed:${userId}`,
+      `runseed:${userId}:parked`,
       `duel:${userId}`
     );
     await resetQuests(userId);

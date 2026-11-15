@@ -3,6 +3,8 @@
  *
  *   runseed:{userId}               the one seed this player may submit a run on,
  *                                  stored as `seed` or `seed:tag`
+ *   runseed:{userId}:parked        a random seed a Daily post swapped out,
+ *                                  owed back once the player leaves that post
  *   dailytry:{userId}:{dayKey}     how many of a day's seeds they have banked
  *
  * A seed is handed out ahead of time (with /init and with every run result) so
@@ -14,7 +16,14 @@
  * shared seeds, and swaps out a pending seed some other post dealt - the
  * swap only ever lands on the day's fixed seed, so it rerolls nothing. Any
  * other post swaps a day's seed back out, so the day's first try is never
- * spent away from its post.
+ * spent away from its post. The random seed a Daily post swapped out is
+ * parked rather than lost, and dealt back when the player leaves: without
+ * that, hopping between a Daily post and any other post would hand out a
+ * fresh random seed every round trip - a free reroll for anyone simulating
+ * boards ahead of time.
+ *
+ * Writing over a pending seed is a compare-and-set (WATCH on the key), so
+ * two requests racing to deal cannot each walk away with a different seed.
  */
 import { redis } from '@devvit/web/server';
 import type { DailyBattle, Profile } from '../../shared/api.js';
@@ -33,6 +42,7 @@ const SEED_TTL_MS = 24 * 60 * 60 * 1000;
 const TRY_TTL_SECONDS = 48 * 60 * 60;
 
 const seedKey = (userId: string) => `runseed:${userId}`;
+const parkedKey = (userId: string) => `runseed:${userId}:parked`;
 const tryKey = (userId: string, dayKey: string) =>
   `dailytry:${userId}:${dayKey}`;
 
@@ -59,7 +69,9 @@ export type SeedIssuer = {
 
 const RANDOM: SeedIssuer = {
   tag: null,
-  issue: () => randomRunSeed(),
+  // A seed a Daily post parked comes back before any new one is dealt.
+  issue: async (userId) =>
+    parse(await redis.get(parkedKey(userId))) ?? randomRunSeed(),
   keeps: (tag) => !tag?.startsWith(DAILY_TAG),
 };
 
@@ -75,18 +87,28 @@ export const pendingRunSeed = async (
   issuer: SeedIssuer = RANDOM
 ): Promise<number> => {
   const key = seedKey(userId);
-  const have = split(await redis.get(key));
-  if (have && issuer.keeps(have.tag)) return have.seed;
+  const txn = await redis.watch(key);
+  const raw = await redis.get(key);
+  const have = split(raw);
+  if (have && issuer.keeps(have.tag)) {
+    await txn.unwatch();
+    return have.seed;
+  }
+  // A Daily post dealing over a random seed parks it, to be dealt back.
+  if (have && have.tag === null && issuer.tag !== null)
+    await redis.set(parkedKey(userId), String(have.seed), {
+      nx: true,
+      expiration: new Date(Date.now() + SEED_TTL_MS),
+    });
   const seed = await issuer.issue(userId);
-  await redis.set(
+  await txn.multi();
+  await txn.set(
     key,
     issuer.tag === null ? String(seed) : seed + ':' + issuer.tag,
-    {
-      // Dealing over a seed means writing over it; a fresh one must not.
-      nx: !have,
-      expiration: new Date(Date.now() + SEED_TTL_MS),
-    }
+    { expiration: new Date(Date.now() + SEED_TTL_MS) }
   );
+  // A lost race leaves the key as the winner wrote it; read that back.
+  await txn.exec();
   const now = parse(await redis.get(key));
   if (now === null) throw new Error('could not issue a battle seed');
   return now;
@@ -101,6 +123,8 @@ export const consumeRunSeed = async (
   const raw = await takeOnce(seedKey(userId), (r) => parse(r) === seed);
   if (raw === undefined) return false;
   const tag = split(raw)?.tag;
+  // A parked seed banked is no longer owed.
+  if (!tag) await takeOnce(parkedKey(userId), (r) => parse(r) === seed);
   if (tag?.startsWith(DAILY_TAG)) {
     const key = tryKey(userId, tag.slice(DAILY_TAG.length));
     if ((await redis.incrBy(key, 1)) === 1)

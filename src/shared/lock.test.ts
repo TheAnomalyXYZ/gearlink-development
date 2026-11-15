@@ -5,6 +5,7 @@ import {
   acquireLock,
   lockBackoffMs,
   releaseLock,
+  renewLock,
   takeKey,
   tryLock,
 } from './lock.js';
@@ -43,10 +44,21 @@ const fakeStore = () => {
     watch: async (...keys) => {
       const seen = keys.map((k) => version.get(k) ?? 0);
       const queued: string[] = [];
+      const sets: { key: string; value: string; expires: number }[] = [];
       const tx: LockTx = {
         multi: async () => undefined,
         del: async (...ks) => {
           queued.push(...ks);
+          return tx;
+        },
+        set: async (key, value, options) => {
+          sets.push({
+            key,
+            value,
+            expires: options?.expiration
+              ? options.expiration.getTime()
+              : Number.POSITIVE_INFINITY,
+          });
           return tx;
         },
         unwatch: async () => tx,
@@ -59,7 +71,11 @@ const fakeStore = () => {
             data.delete(k);
             bump(k);
           }
-          return queued.map(() => 1);
+          for (const { key, value, expires } of sets) {
+            data.set(key, { value, expires });
+            bump(key);
+          }
+          return [...queued, ...sets].map(() => 1);
         },
       };
       return tx;
@@ -143,4 +159,33 @@ void test('a take that loses the race to a write gets nothing', async () => {
   });
   assert.equal(await takeKey(f.store, 'k'), undefined);
   assert.equal(await f.store.get('k'), 'new');
+});
+
+void test('renewLock pushes out a lock that is still ours', async () => {
+  const f = fakeStore();
+  assert.equal(await tryLock(f.store, 'k', 'mine', 1000, f.now()), true);
+  f.tick(900);
+  assert.equal(await renewLock(f.store, 'k', 'mine', 1000, f.now()), true);
+  f.tick(900);
+  // Without the renewal the lock would have lapsed at 1000.
+  assert.equal(await f.store.get('k'), 'mine');
+});
+
+void test('renewLock leaves a lock that has passed to someone else', async () => {
+  const f = fakeStore();
+  await tryLock(f.store, 'k', 'old', 1000, f.now());
+  f.tick(1000);
+  assert.equal(await tryLock(f.store, 'k', 'new', 1000, f.now()), true);
+  assert.equal(await renewLock(f.store, 'k', 'old', 1000, f.now()), false);
+  assert.equal(await f.store.get('k'), 'new');
+});
+
+void test('renewLock loses to a write racing it', async () => {
+  const f = fakeStore();
+  await tryLock(f.store, 'k', 'mine', 1000, f.now());
+  f.race(() => {
+    void f.store.set('k', 'thief');
+  });
+  assert.equal(await renewLock(f.store, 'k', 'mine', 1000, f.now()), false);
+  assert.equal(await f.store.get('k'), 'thief');
 });
