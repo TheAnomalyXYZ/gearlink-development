@@ -11,6 +11,9 @@ import type {
   SalvageGearRequest,
   BuyDealResponse,
   ChallengeResponse,
+  ReferralAttachResponse,
+  ReferralClaimResponse,
+  ReferralResponse,
   DealsResponse,
   ClaimQuestResponse,
   CollectPackRequest,
@@ -196,6 +199,14 @@ export const api = {
     }),
   claimStreak: () =>
     call('/streak/claim', tagged<StreakClaimResponse>('streakClaim'), {}),
+  referral: () => call('/referral', tagged<ReferralResponse>('referral')),
+  /** Hand over the deep-link data the app was opened with. */
+  referralAttach: (data: string) =>
+    call('/referral/attach', tagged<ReferralAttachResponse>('referralAttach'), {
+      data,
+    }),
+  referralClaim: () =>
+    call('/referral/claim', tagged<ReferralClaimResponse>('referralClaim'), {}),
   ftueSeen: (which: 'run' | 'fight' | 'duel' | 'duelSetup') =>
     call('/ftue/seen', isProfile, { which }),
   prizeSeen: () => call('/duel/prize/seen', isProfile, {}),

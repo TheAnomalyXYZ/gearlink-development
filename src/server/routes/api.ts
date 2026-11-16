@@ -37,6 +37,10 @@ import type {
   ShareDailyResponse,
   SoloBoardsResponse,
   StreakClaimResponse,
+  ReferralAttachRequest,
+  ReferralAttachResponse,
+  ReferralClaimResponse,
+  ReferralResponse,
   SubmitRunRequest,
   SubmitRunResponse,
   UpgradeGearRequest,
@@ -71,6 +75,12 @@ import {
   recordVisit,
 } from '../core/stats.js';
 import { claimDailyStreak, loadStreak } from '../core/streak.js';
+import {
+  attachReferral,
+  claimReferralRewards,
+  loadReferralBoard,
+  qualifyIfRecruit,
+} from '../core/referral.js';
 import {
   coinBundleSku,
   dealSku,
@@ -549,6 +559,7 @@ api.post('/run', locked, async (c) => {
     xp: lv.save.xp,
     ...(lv.result.levelUps.length ? { packs } : {}),
   });
+  await qualifyIfRecruit(me.userId, profile.level, lv.save.level);
   await recordRun({
     heroClass: body.heroClass,
     locationId: locId,
@@ -1678,6 +1689,60 @@ api.post('/streak/claim', locked, async (c) => {
     streak,
     rewards: res.rewards,
     milestone: res.milestone,
+    message: res.message,
+  });
+});
+
+/* ---------- invite a friend ---------- */
+
+api.get('/referral', async (c) => {
+  const me = who();
+  if (!me) return unauthorised(c);
+  return c.json<ReferralResponse>({
+    type: 'referral',
+    board: await loadReferralBoard(me.userId, me.username),
+  });
+});
+
+/** The app was opened from someone's invite link: attach the reader to them
+ *  if they are new here. Every refusal is a quiet 200 - the reader did
+ *  nothing wrong by opening a link, and there is nothing to show them. */
+api.post('/referral/attach', locked, async (c) => {
+  const me = who();
+  if (!me) return unauthorised(c);
+  const body = await c.req
+    .json<Partial<ReferralAttachRequest>>()
+    .catch((): Partial<ReferralAttachRequest> => ({}));
+  const data = typeof body.data === 'string' ? body.data.slice(0, 1024) : '';
+  const res = await attachReferral(me.userId, me.username, data);
+  const profile = await loadProfile(me.userId, me.username);
+  return c.json<ReferralAttachResponse>({
+    type: 'referralAttach',
+    outcome: res.outcome,
+    inviter: res.inviter,
+    profile,
+    message: res.message,
+  });
+});
+
+/** Pay everything the player's recruits have earned so far. */
+api.post('/referral/claim', locked, async (c) => {
+  const me = who();
+  if (!me) return unauthorised(c);
+  const res = await claimReferralRewards(me.userId, me.username);
+  if (!res.ok)
+    return c.json<ErrorResponse>(
+      { status: 'error', message: res.message },
+      400
+    );
+  const [board, profile] = await Promise.all([
+    loadReferralBoard(me.userId, me.username),
+    loadProfile(me.userId, me.username).then((p) => syncUnlocks(me.userId, p)),
+  ]);
+  return c.json<ReferralClaimResponse>({
+    type: 'referralClaim',
+    board,
+    profile,
     message: res.message,
   });
 });

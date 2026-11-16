@@ -24,6 +24,7 @@ import type {
 import type {
   ClaimQuestResponse,
   DealsBoard,
+  ReferralBoard,
   DailyBattle,
   LeaderboardEntry,
   Profile,
@@ -257,6 +258,13 @@ export type AppState = {
   /** The day number the last claim paid, for the slot's pop on screen. */
   streakJustClaimed: number | null;
 
+  /** The invite sheet's board; null until it is first opened. */
+  referral: ReferralBoard | null;
+  /** The invite sheet is up. */
+  inviteOpen: boolean;
+  /** An invite claim is in flight, so a double tap cannot fire twice. */
+  inviteClaiming: boolean;
+
   /** Bumped to re-render when a crisp tile icon or an FX roller ticks. */
   crispGen: number;
   fxGen: number;
@@ -348,6 +356,7 @@ export const EMPTY_PROFILE: Profile = {
   skins: [],
   skinWorn: {},
   donated: 0,
+  recruits: 0,
   level: 1,
   xp: 0,
 };
@@ -474,6 +483,9 @@ export const INITIAL_STATE: AppState = {
   streakOpen: false,
   streakClaiming: false,
   streakJustClaimed: null,
+  referral: null,
+  inviteOpen: false,
+  inviteClaiming: false,
   warChest: null,
   donating: null,
   crispGen: 0,

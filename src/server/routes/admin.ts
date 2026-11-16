@@ -30,6 +30,7 @@ import { BusyError, withProfileLock } from '../core/lock.js';
 import { removeFromPool, isInPool } from '../core/duelpool.js';
 import { resetQuests } from '../core/quests.js';
 import { resetStreak } from '../core/streak.js';
+import { resetReferral } from '../core/referral.js';
 import {
   PLAYERS_FIRST,
   PLAYERS_HANDLES,
@@ -293,6 +294,7 @@ const wipePlayer = (userId: string): Promise<void> =>
     );
     await resetQuests(userId);
     await resetStreak(userId);
+    await resetReferral(userId);
     await removeFromPool(userId);
   });
 

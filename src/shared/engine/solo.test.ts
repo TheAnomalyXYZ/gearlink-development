@@ -111,6 +111,7 @@ void test('every tier has a weekly flair that is never banked', () => {
     bestChain: 99,
     trophies: 1e9,
     donated: 1e9,
+    recruits: 1e9,
   };
   for (const t of SOLO_TIERS) {
     const f = weeklyFlairFor(t.id);

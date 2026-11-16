@@ -16,6 +16,7 @@ const NONE: FlairFacts = {
   bestChain: 0,
   trophies: 0,
   donated: 0,
+  recruits: 0,
 };
 
 const def = (unlock: FlairDef['unlock']): FlairDef => ({
@@ -49,6 +50,7 @@ void test('each unlock kind is a threshold on its own fact', () => {
     [{ kind: 'bestChain', min: 3 }, 'bestChain'],
     [{ kind: 'trophies', min: 3 }, 'trophies'],
     [{ kind: 'donated', min: 3 }, 'donated'],
+    [{ kind: 'recruits', min: 3 }, 'recruits'],
   ];
   for (const [unlock, fact] of cases) {
     assert.equal(flairUnlocked(def(unlock), { ...NONE, [fact]: 2 }), false);
@@ -66,6 +68,7 @@ void test('only flairs not already owned come back as new', () => {
     bestChain: 1e9,
     trophies: 1e9,
     donated: 1e9,
+    recruits: 1e9,
   };
   assert.deepEqual(newlyUnlockedFlairs(rich, []), all);
   assert.deepEqual(newlyUnlockedFlairs(rich, all), []);

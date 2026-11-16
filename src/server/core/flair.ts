@@ -26,6 +26,7 @@ export const flairFacts = (p: Profile): FlairFacts => ({
   bestChain: p.best?.chain ?? 0,
   trophies: p.trophies,
   donated: p.donated,
+  recruits: p.recruits,
 });
 
 /**

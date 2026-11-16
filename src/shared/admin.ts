@@ -30,6 +30,11 @@ const ZERO_COUNTERS = {
   // week or more - the share that has made coming back a habit.
   streak_claims: 0,
   streak_week_plus: 0,
+  // Invite a friend: arrivals through a link, those who went on to qualify,
+  // and inviters claiming what their recruits earned.
+  referrals_joined: 0,
+  referrals_qualified: 0,
+  referral_claims: 0,
   // Purchase totals. A moderator's buys land in the tester hash instead, so
   // these only ever count real players.
   gold_orders: 0,
@@ -62,6 +67,9 @@ export const DAILY_FIELDS: readonly DailyField[] = [
   'ftue_done',
   'streak_claims',
   'streak_week_plus',
+  'referrals_joined',
+  'referrals_qualified',
+  'referral_claims',
   'gold_orders',
   'gems_purchased',
   'refunds',

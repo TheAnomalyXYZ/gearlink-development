@@ -78,6 +78,8 @@ export type Profile = {
   skinWorn: Partial<Record<HeroClass, string>>;
   /** Coins this player has given to the subreddit's war chest, over all weeks. */
   donated: number;
+  /** Friends this player invited who went on to reach QUALIFY_LEVEL. */
+  recruits: number;
   /** Player level, fed by XP from every location attempt. */
   level: number;
   /** XP into the current level. */
@@ -580,3 +582,63 @@ export type ErrorResponse = { status: 'error'; message: string };
 
 /** A duel is about to start: the token its result must carry back. */
 export type DuelStartResponse = { type: 'duelStart'; token: string };
+
+/* ---------- invite a friend ---------- */
+
+/** One friend who arrived through the asking player's invite link. */
+export type Recruit = {
+  username: string;
+  /** Reached QUALIFY_LEVEL: their reward is (or was) the inviter's. */
+  qualified: boolean;
+  /** When they arrived, in ms. */
+  at: number;
+};
+
+/** The asking player's invite sheet. The tuning (gift, milestones, cap) is
+ *  static and lives in `shared/engine/referral.ts`. */
+export type ReferralBoard = {
+  /** Newest first, at most REFERRAL_LIST_MAX. */
+  recruits: Recruit[];
+  /** Everyone who has arrived through the link, qualified or not. */
+  joined: number;
+  qualified: number;
+  /** Per-recruit rewards paid so far. */
+  paidRecruits: number;
+  /** `at` of every milestone already claimed. */
+  milestones: number[];
+  /** Everything waiting to be claimed, merged; empty for nothing. */
+  claimable: QuestReward[];
+  /** Who invited the asking player, if anyone did. */
+  invitedBy: string | null;
+};
+
+export type ReferralResponse = { type: 'referral'; board: ReferralBoard };
+
+/** The deep-link data the app was opened with, handed over as-is. */
+export type ReferralAttachRequest = { data: string };
+
+/** What opening an invite link did: `attached` pays the welcome gift. The
+ *  other outcomes are silent - the link simply does nothing. */
+export type ReferralAttachOutcome =
+  | 'attached'
+  | 'already'
+  | 'self'
+  | 'not-new'
+  | 'unknown-inviter'
+  | 'invalid';
+
+export type ReferralAttachResponse = {
+  type: 'referralAttach';
+  outcome: ReferralAttachOutcome;
+  /** The inviter's handle, when attached. */
+  inviter: string | null;
+  profile: Profile;
+  message: string | null;
+};
+
+export type ReferralClaimResponse = {
+  type: 'referralClaim';
+  board: ReferralBoard;
+  profile: Profile;
+  message: string;
+};

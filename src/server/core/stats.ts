@@ -164,6 +164,9 @@ export const recordEvent = async (
     | 'challenge_posts'
     | 'packs_opened'
     | 'ftue_done'
+    | 'referrals_joined'
+    | 'referrals_qualified'
+    | 'referral_claims'
 ) => safely('recordEvent ' + field, () => bumpDay({ [field]: 1 }));
 
 /* ---------- purchases ---------- */

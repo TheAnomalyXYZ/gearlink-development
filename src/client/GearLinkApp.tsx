@@ -24,13 +24,16 @@ import { Component, Suspense, lazy } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import {
   context,
+  getShareData,
   navigateTo,
   requestExpandedMode,
+  showShareSheet,
   showToast,
 } from '@devvit/web/client';
 import { OrderResultStatus, purchase } from '@devvit/payments/client';
 import {
   LOCATIONS,
+  encodeInvite,
   weeklyFlairFor,
   DUEL_ENABLED,
   DUEL_FTUE_STEPS,
@@ -547,6 +550,9 @@ export class GearLinkApp extends Component<GearLinkProps, AppState> {
           else if (res.warChestPost) this.openWarChest();
           else this.routeAfterBoot();
           this.offerStreak();
+          this.attachInvite();
+          // The inline post has no quests screen to show it on.
+          if (!this.postMode) this.refreshReferral();
         }
       );
     } catch (e) {
@@ -3091,6 +3097,75 @@ export class GearLinkApp extends Component<GearLinkProps, AppState> {
       .catch((e) => {
         this.setState({ streakClaiming: false });
         this.fail(e);
+      });
+  };
+
+  /* ---------- invite a friend ---------- */
+
+  /** Opened from someone's invite link: tell the server who sent it. It
+   *  decides whether this reader is new enough to count, and answers quietly
+   *  when they are not. */
+  private attachInvite(): void {
+    let data: string | undefined;
+    try {
+      data = getShareData();
+    } catch {
+      return;
+    }
+    if (!data) return;
+    void api
+      .referralAttach(data)
+      .then((r) => {
+        if (r.outcome !== 'attached') return;
+        this.adopt(r.profile);
+        this.refreshReferral();
+        audio.play('coins');
+        if (r.message) safeToast(showToast, r.message);
+      })
+      .catch(() => undefined);
+  }
+
+  openInvite = (): void => {
+    this.setState({ inviteOpen: true });
+    this.refreshReferral();
+  };
+  closeInvite = (): void => this.setState({ inviteOpen: false });
+
+  private refreshReferral(): void {
+    void api
+      .referral()
+      .then((r) => this.setState({ referral: r.board }))
+      .catch(() => undefined);
+  }
+
+  /** INVITE: Reddit's own share sheet on this post, with the player's id
+   *  folded into the link so whoever opens it is attached to them. */
+  shareInvite = (): void => {
+    const userId = context.userId;
+    if (!userId) return;
+    void showShareSheet({
+      title: 'Play Gearlink with me',
+      text: 'Link your gear, break the wave. Open my link and we both get rewards!',
+      data: encodeInvite(userId),
+    }).catch(() => safeToast(showToast, 'Could not open sharing. Try again.'));
+  };
+
+  claimInvite = (): void => {
+    if (this.state.inviteClaiming || !this.state.referral?.claimable.length)
+      return;
+    this.setState({ inviteClaiming: true });
+    void api
+      .referralClaim()
+      .then((r) => {
+        this.setState({ referral: r.board, inviteClaiming: false });
+        audio.play('coins');
+        this.adopt(r.profile, r.message);
+        safeToast(showToast, r.message);
+      })
+      .catch((e) => {
+        this.setState({ inviteClaiming: false });
+        this.fail(e);
+        this.refreshReferral();
       });
   };
 

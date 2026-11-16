@@ -21,6 +21,7 @@ import { MenuIcon, SpeakerIcon, VolumeSlider } from './SettingsControls.js';
 import { WorldMap } from './worldMapChunk.js';
 import { AscensionIcon } from './AscensionIcon.js';
 import { StreakChip, StreakNotice, StreakStrip } from './DailyStreak.js';
+import { InviteNotice, InviteStrip } from './Invite.js';
 import { ReviveOffer } from './ReviveOffer.js';
 import { SkinTiles } from './SkinTiles.js';
 import { DailyDeals } from './DailyDeals.js';
@@ -5926,6 +5927,8 @@ const ScreenBody = ({ v }: { v: View }) => (
 
               <StreakStrip sk={v.streak} />
 
+              <InviteStrip iv={v.invite} />
+
               <div
                 style={{
                   display: 'flex',
@@ -11429,6 +11432,7 @@ const ScreenBody = ({ v }: { v: View }) => (
 
         <ReviveOffer rv={v.revive} stop={v.stop} />
         <StreakNotice sk={v.streak} stop={v.stop} />
+        <InviteNotice iv={v.invite} stop={v.stop} />
         <SoloPrizeNotice lb={v.lb} stop={v.stop} />
       </div>
     </div>

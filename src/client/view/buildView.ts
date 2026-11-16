@@ -122,6 +122,7 @@ import { DEFAULT_SNOO, GEARLINK_ICON, NAV_ICON } from './assets.js';
 import { postVm } from './postLayout.js';
 import { leaderboardView, rewardIcon } from './leaderboardView.js';
 import { streakUi } from './streakView.js';
+import { inviteUi } from './inviteView.js';
 import type { MouseEvent as ReactMouseEvent } from 'react';
 import {
   BOMB_PAL,
@@ -3960,6 +3961,7 @@ export const buildView = (app: ViewApp): View => {
     modalOpen: !!st.modal && st.modal !== 'board',
     lb: leaderboardView(st, app),
     streak: streakUi(st, app),
+    invite: inviteUi(st, app),
     revive: reviveUi(st, app),
     modalTitle,
     modalRows,

@@ -493,6 +493,7 @@ export const loadProfile = async (
       .map((f) => f.slice(SKIN_FIELD.length)),
     skinWorn: parseSkinWorn(h['skinWorn']),
     donated: Math.max(0, Math.floor(num(h['donated'], 0))),
+    recruits: Math.max(0, Math.floor(num(h['recruits'], 0))),
     level: clamp(Math.floor(num(h['level'], 1)), 1, LEVEL_CONFIG.cap),
     xp: Math.max(0, Math.floor(num(h['xp'], 0))),
   };

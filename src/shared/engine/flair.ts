@@ -35,6 +35,8 @@ export type FlairUnlock =
   | { kind: 'trophies'; min: number }
   /** Coins given to the subreddit's war chest, over all weeks. */
   | { kind: 'donated'; min: number }
+  /** Friends invited who went on to play (see referral.ts). */
+  | { kind: 'recruits'; min: number }
   /** A weekly leaderboard title. HELD, never banked: it can be worn for the
    *  week after the one that earned it, and is gone after that. */
   | { kind: 'weekly'; tier: SoloTierId };
@@ -64,6 +66,7 @@ export type FlairFacts = {
   bestChain: number;
   trophies: number;
   donated: number;
+  recruits: number;
 };
 
 export const FLAIR_TEXT_MAX = 64;
@@ -99,6 +102,22 @@ export const FLAIRS: FlairDef[] = [
     unlock: { kind: 'donated', min: PATRON_DONATED },
     textColor: 'dark',
     backgroundColor: '#AEE45D',
+  },
+  {
+    id: 'recruiter',
+    text: 'Recruiter',
+    blurb: 'Invite 3 friends who reach level 5.',
+    unlock: { kind: 'recruits', min: 3 },
+    textColor: 'dark',
+    backgroundColor: '#8FE3FF',
+  },
+  {
+    id: 'warlord',
+    text: 'Warband Leader',
+    blurb: 'Invite 10 friends who reach level 5.',
+    unlock: { kind: 'recruits', min: 10 },
+    textColor: 'light',
+    backgroundColor: '#A46BE8',
   },
   {
     id: 'weekly-champion',
@@ -154,6 +173,8 @@ export const flairUnlocked = (def: FlairDef, facts: FlairFacts): boolean => {
       return facts.trophies >= u.min;
     case 'donated':
       return facts.donated >= u.min;
+    case 'recruits':
+      return facts.recruits >= u.min;
     case 'weekly':
       // Held from the ladder, never banked by a sync.
       return false;
