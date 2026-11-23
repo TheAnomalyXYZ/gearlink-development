@@ -52,4 +52,4 @@ Each hero has one outfit you can only buy: **Arcane Scholar** (Hero), **Sakura**
 
 ## Where your outfit shows
 
-Your outfit shows wherever your hero stands full-size: the hero select screen and the loadout screen. The small portraits in battles and duels still show each hero's Classic look.
+Your outfit shows wherever your hero stands full-size: the hero select screen and the loadout screen. The small portraits in battles still show each hero's Classic look.

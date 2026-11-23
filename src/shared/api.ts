@@ -17,6 +17,9 @@ export type Profile = {
   username: string;
   coins: number;
   gems: number;
+  /** Gems still owed from a refunded purchase whose gems were already spent.
+   *  Gems earned or bought later pay this off before they reach `gems`. */
+  gemDebt?: number;
   trophies: number;
   /** cardId -> copies owned. Copies past the first are spare, and spare
    *  copies plus coins are what level a card up. */

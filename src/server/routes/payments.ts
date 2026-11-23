@@ -6,6 +6,9 @@
  * grant itself gems nor tell the server which bundle it "bought" - the SKU comes
  * off the order.
  *
+ * A refund takes the gems back; any already spent become a debt that later
+ * gems pay off (see `chargeRefund`).
+ *
  * Both handlers are idempotent on the order id. Reddit may retry a delivery, and
  * a retry must not pay out twice. Each runs holding a lock on the order, so a
  * fulfil and a refund for the same order cannot interleave, and the gem write
@@ -18,7 +21,7 @@ import type {
   PaymentHandlerResponse,
 } from '@devvit/payments/shared';
 import { gemsForSku } from '../../shared/engine/economy.js';
-import { loadProfile, saveProfile } from '../core/profile.js';
+import { chargeRefund, loadProfile, saveProfile } from '../core/profile.js';
 import { BusyError, withLock, withProfileLock } from '../core/lock.js';
 import { recordGoldOrder, recordRefund } from '../core/stats.js';
 import { goldSku } from '../../shared/admin.js';
@@ -156,17 +159,15 @@ paymentsRoutes.post('/refund', async (c) => {
         return { success: true };
       }
 
-      const gems = gemsInOrder(order);
+      const gems = Math.max(0, gemsInOrder(order));
+      let charged: { taken: number; owed: number };
       try {
-        await withProfileLock(paidTo, async () => {
-          const profile = await loadProfile(paidTo, 'refund');
-          // Gems may already be spent, so the balance floors at zero rather
-          // than going negative and silently taxing everything the player
-          // buys next.
-          await saveProfile(paidTo, {
-            gems: Math.max(0, profile.gems - Math.max(0, gems)),
-          });
-        });
+        // Reddit has already returned the money; all this can do is take the
+        // gems back. Spent gems become a debt that later gems pay off, so
+        // buying packs and then refunding the order leaves nobody ahead.
+        charged = await withProfileLock(paidTo, () =>
+          chargeRefund(paidTo, gems)
+        );
       } catch (error) {
         // Unmarked again so Reddit's retry gets another go at the debit.
         await redis.hDel(REFUNDED, [order.id]);
@@ -174,7 +175,8 @@ paymentsRoutes.post('/refund', async (c) => {
       }
       await recordRefund(paidTo);
       console.log(
-        `Refund for ${order.id}: reclaimed up to ${gems} gems from ${paidTo}.`
+        `Refund for ${order.id}: took ${charged.taken} of ${gems} gems from ` +
+          `${paidTo}; ${charged.owed} now owed.`
       );
       return { success: true };
     }

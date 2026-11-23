@@ -261,10 +261,38 @@ const SOLO_LOOKBACK = 4;
 export const peekCoins = async (userId: string): Promise<number> =>
   num(await redis.hGet(profileKey(userId), 'coins'), STARTING_COINS);
 
+/** Gems still owed from a refunded purchase whose gems were already spent. */
+const gemDebtOf = (h: Record<string, string>): number =>
+  Math.max(0, Math.floor(num(h['gemDebt'], 0)));
+
 /** Whether this hash still has a weekly reset - duel league or solo board -
- *  waiting to be applied. */
+ *  waiting to be applied, or gems that have to go toward a refund debt. */
 const needsSettling = (h: Record<string, string>, week: number): boolean =>
-  h['duelWeek'] !== String(week) || h['soloSettled'] !== String(week - 1);
+  h['duelWeek'] !== String(week) ||
+  h['soloSettled'] !== String(week - 1) ||
+  (gemDebtOf(h) > 0 && num(h['gems'], STARTING_GEMS) > 0);
+
+/**
+ * Record a refunded gem purchase against a player. Whatever gems they still
+ * hold are taken back now; whatever they already spent (on packs, deals...)
+ * becomes a debt that every gem they get afterwards - prizes, quests, a new
+ * purchase - pays off first. A refund can then never leave a player ahead.
+ * Run under the player's lock. Returns what was taken now and what is owed.
+ */
+export const chargeRefund = async (
+  userId: string,
+  gems: number
+): Promise<{ taken: number; owed: number }> => {
+  const h = await redis.hGetAll(profileKey(userId));
+  const held = Math.max(0, num(h['gems'], STARTING_GEMS));
+  const taken = Math.min(held, gems);
+  const owed = gemDebtOf(h) + (gems - taken);
+  await redis.hSet(profileKey(userId), {
+    gems: String(held - taken),
+    gemDebt: String(owed),
+  });
+  return { taken, owed };
+};
 
 /**
  * Apply the weekly resets a profile has missed, write them, and return the
@@ -401,6 +429,19 @@ const settleProfile = async (
     await redis.hSet(profileKey(userId), fields);
     Object.assign(written, fields);
   }
+  // Gems that came in since a refund go toward what the refund left owing.
+  const now = { ...h, ...written };
+  const debt = gemDebtOf(now);
+  const have = Math.max(0, num(now['gems'], STARTING_GEMS));
+  if (debt > 0 && have > 0) {
+    const pay = Math.min(debt, have);
+    const fields = {
+      gems: String(have - pay),
+      gemDebt: String(debt - pay),
+    };
+    await redis.hSet(profileKey(userId), fields);
+    Object.assign(written, fields);
+  }
   return { ...h, ...written };
 };
 
@@ -453,10 +494,12 @@ export const loadProfile = async (
   if (!titleIsLive(soloTitle, week)) soloTitle = null;
   const titleFlair = soloTitle ? weeklyFlairFor(soloTitle.tier) : null;
 
+  const gemDebt = gemDebtOf(h);
   return {
     username,
     coins,
     gems,
+    ...(gemDebt > 0 ? { gemDebt } : {}),
     trophies,
     gear,
     gearLevels: obj(h['gearLevels']),

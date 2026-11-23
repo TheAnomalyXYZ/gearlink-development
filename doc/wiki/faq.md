@@ -1,7 +1,7 @@
 # FAQ
 
 **Do I need to buy anything to play?**
-No. Every account starts with a full default loadout for all three heroes, plus 250 coins and 60 gems. Coins, gems and packs all come from playing: battles, quests and league prizes.
+No. Every account starts with a full default loadout for all three heroes, plus 250 coins and 60 gems. Coins, gems and packs all come from playing: battles, quests, daily rewards and weekly leaderboard prizes.
 
 **Can diagonals be linked?**
 Yes. Any direction counts, as long as each orb touches the previous one.
@@ -21,17 +21,11 @@ They last for the whole battle, across all its waves, but reset when the battle 
 **Can I farm Greenwood for heart pieces?**
 No. Heart pieces only drop on a location's **first** clear in each ascension.
 
-**Is my duel opponent a real person?**
-Sometimes. Real players who've entered the league appear with their own loadout and avatar, played by the AI on their behalf. House bots fill the gaps. Either way the match runs live against the AI on your device.
-
-**What happens if I stop playing duels?**
-At each Monday reset, level 1 of a tier drops to level 2 of the tier below. You'll settle into a tier rather than falling all the way down. You never drop below Bronze 1.
-
-**Why did I get no league prize this week?**
-You need at least 3 duels in a week to earn one.
+**Can I duel other players?**
+Not yet. Duels are coming soon.
 
 **Can scores be faked?**
 No. The server replays every move of your run through the same engine and works out the score itself. Edited scores, forged loadouts or tampered moves are rejected.
 
 **When do things reset?**
-Daily quests and the Daily Battle post: 00:00 UTC every day. Weekly quests and duel seasons: Monday 00:00 UTC.
+Daily quests and the Daily Battle post: 00:00 UTC every day. Weekly quests and the weekly leaderboard: Monday 00:00 UTC.

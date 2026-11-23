@@ -12,7 +12,7 @@ Your weekly points are **your best battle score at each location this week, adde
 - Only a location's **best** counts. Replaying a fight only adds what it beats your old best by, so grinding one spot does very little.
 - Losing battles still score. Points come from damage, waves cleared and your best link.
 
-The board resets every **Monday at 00:00 UTC**, the same time as duel leagues and weekly quests.
+The board resets every **Monday at 00:00 UTC**, the same time as weekly quests.
 
 ## Divisions and groups
 

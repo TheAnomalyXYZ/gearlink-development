@@ -32,7 +32,6 @@ Ready-to-use copy. Swap `r/YOURSUB` for the real subreddit and add a screenshot 
 > - 🗺️ A six-location campaign, from Greenwood to the Castle
 > - 🧙 Three heroes: Hero, Archer and Mage, each with their own gear
 > - 🔥 Riders like Burn, Mark and Frost that reward long links
-> - ⚔️ Real-time duels with weekly leagues from Bronze to Knight
 > - 📅 A fresh Daily Battle post every day, with its own ladder
 > - 👑 Beat The King to ascend and do it all again, harder
 >
@@ -109,15 +108,13 @@ Use one per post for a week of content.
 > ❄️ Frost freezes the enemy's swing
 > A Common with the right rider can out-hit an Epic.
 
-**5. Duels**
-> No monsters. No turns. Two boards on the same clock.
-> Link 5+ to dump junk on your opponent's grid. Run out of moves and you lose on the spot.
-> Climb from Bronze to Knight every week. ⚔️
+<!-- Duels are switched off (DUEL_ENABLED = false). Don't post a duel teaser
+     until they ship. -->
 
-**6. Ascension**
+**5. Ascension**
 > Beat The King and the whole road starts again: enemies tougher, scores bigger. How high can you ascend?
 
-**7. Heart containers**
+**6. Heart containers**
 > Bosses drop heart pieces. Three make a container. Each one is +4 max HP for the hero you choose. Build your main.
 
 ---
@@ -127,7 +124,6 @@ Use one per post for a week of content.
 - What's your longest link? Screenshots or it didn't happen. 📸
 - Archer, Mage or Hero: which is the strongest? Wrong answers only.
 - Which boss ended your run? Bridge Troll gang, where you at?
-- Post your duel loadout and league. Let's see the Knights.
 - Hot take: Burn Mage is the best build in the game. Change my mind.
 
 ---
@@ -138,7 +134,5 @@ Use one per post for a week of content.
 - 3 heroes, 39 gear cards, 4 rarities
 - 6 locations, 15 monsters, The King at the end
 - Link 6+ = bomb
-- Duels: 60 HP each, 3 minutes, real time
-- 6 league tiers: Bronze, Silver, Gold, Platinum, Diamond, Knight
 - New Daily Battle every day at 00:00 UTC
 - Free to play; every score verified by the server

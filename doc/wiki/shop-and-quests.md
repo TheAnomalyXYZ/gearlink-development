@@ -4,8 +4,8 @@
 
 | Currency | How you get it | What it's for |
 | --- | --- | --- |
-| 🪙 **Coins** | Battles (1 coin per 40 score), quests, daily rewards, league prizes | Base and Bronze Packs, [levelling up gear](heroes-and-gear.md#gear-levels) |
-| 💎 **Gems** | Quests, daily rewards, league prizes, or bought with Reddit Gold | Silver and Gold Packs; trading for coins |
+| 🪙 **Coins** | Battles (1 coin per 40 score), quests, daily rewards, weekly leaderboard prizes | Base and Bronze Packs, [levelling up gear](heroes-and-gear.md#gear-levels) |
+| 💎 **Gems** | Quests, daily rewards, weekly leaderboard prizes, or bought with Reddit Gold | Silver and Gold Packs; trading for coins |
 
 New accounts start with **250 coins** and **60 gems**.
 
@@ -92,7 +92,7 @@ The reward calendar pops up the first time you reach the home screen each day. Y
 
 ## Quests
 
-Quests track what the server has already verified (banked runs, finished duels, opened packs), so progress is always real.
+Quests track what the server has already verified (banked runs, opened packs), so progress is always real.
 
 ### Daily quests
 
@@ -120,4 +120,4 @@ Reset every **Monday at 00:00 UTC**.
 | **Collector** | Open 6 packs | 20 gems |
 | **Regicide** | Defeat The King | Gold Pack |
 
-While duels are switched off, **Spoils** and **Tide Turner** stand in for the duel quests (**Sparring Partner**: play 2 duels, 80 coins; **Duellist**: win 10 duels, 25 gems), at the same rewards.
+**Spoils** and **Tide Turner** fill the quest slots that duel quests will take once duels arrive.

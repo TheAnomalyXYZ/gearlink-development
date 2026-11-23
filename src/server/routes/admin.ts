@@ -24,7 +24,7 @@ import {
 } from '../../shared/admin.js';
 import type { ErrorResponse } from '../../shared/api.js';
 import { packById } from '../../shared/engine/economy.js';
-import { isModerator } from '../core/mods.js';
+import { hasFullModPermissions, isModerator } from '../core/mods.js';
 import { loadProfile, profileKey, saveProfile } from '../core/profile.js';
 import { BusyError, withProfileLock } from '../core/lock.js';
 import { removeFromPool, isInPool } from '../core/duelpool.js';
@@ -47,8 +47,22 @@ export const admin = new Hono();
 const fail = (
   c: HonoContext,
   message: string,
-  status: 400 | 401 | 404 | 409 | 500
+  status: 400 | 401 | 403 | 404 | 409 | 500
 ) => c.json<ErrorResponse>({ status: 'error', message }, status);
+
+/** Gifts and resets change what a player owns: full-permission moderators
+ *  only, and never on their own account. */
+const ownershipGuard = async (c: HonoContext): Promise<Response | null> => {
+  if (!(await hasFullModPermissions()))
+    return fail(
+      c,
+      'Only moderators with full permissions can gift or reset players.',
+      403
+    );
+  if (c.req.param('userId') === context.userId)
+    return fail(c, 'You cannot gift or reset your own account here.', 403);
+  return null;
+};
 
 admin.use('*', async (c, next) => {
   try {
@@ -197,6 +211,8 @@ const giftAmount = (v: unknown): number | 'bad' | 0 => {
  * gift, never a player their collection.
  */
 admin.post('/user/:userId/gift', async (c) => {
+  const denied = await ownershipGuard(c);
+  if (denied) return denied;
   const userId = c.req.param('userId');
   const body: unknown = await c.req.json().catch(() => null);
   if (!body || typeof body !== 'object') return fail(c, 'bad body', 400);
@@ -299,6 +315,8 @@ const wipePlayer = (userId: string): Promise<void> =>
   });
 
 admin.post('/user/:userId/reset', async (c) => {
+  const denied = await ownershipGuard(c);
+  if (denied) return denied;
   const userId = c.req.param('userId');
   const user = await userJson(userId);
   if (!user) return fail(c, 'No such player.', 404);

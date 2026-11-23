@@ -270,7 +270,9 @@ api.get('/init', async (c) => {
     booted,
     getLeaderboard(me.postId, me.userId),
     // A failed read only means the post opens like any other.
-    readChallengeFoe(me.postId, me.userId, me.username).catch(() => null),
+    DUEL_ENABLED
+      ? readChallengeFoe(me.postId, me.userId, me.username).catch(() => null)
+      : Promise.resolve(null),
     dailyRead,
     isModeratorSafe(me.userId),
     readWarChestWeek(me.postId).catch(() => null),
@@ -1572,7 +1574,9 @@ api.get('/challenge', async (c) => {
   // the card. A logged-out visitor has no handle and gets no face, which the
   // card already draws as the anonymous seat.
   const [card, poster, chestWeek, avatar] = await Promise.all([
-    readChallengeCard(postId),
+    // While duels are off a challenge post made earlier opens like any other
+    // post, rather than inviting readers into a mode they cannot play.
+    DUEL_ENABLED ? readChallengeCard(postId) : Promise.resolve(null),
     readPoster(postId),
     readWarChestWeek(postId).catch(() => null),
     username ? snoovatarOf(username) : Promise.resolve(''),
