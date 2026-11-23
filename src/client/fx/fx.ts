@@ -142,6 +142,15 @@ export const teardown = (): void => {
   pending.clear();
   for (const fn of [...enders]) fn();
   tiltOff?.();
+  // The particle loop, the number-roll pump and its hook into the old app's
+  // setState would otherwise keep running (and re-rendering a dead mount).
+  if (raf) cancelAnimationFrame(raf);
+  raf = 0;
+  parts = [];
+  releaseCanvas();
+  if (rollTimer) clearInterval(rollTimer);
+  rollTimer = 0;
+  rollNotify = null;
 };
 
 /* ---------- particles ---------- */
@@ -266,7 +275,19 @@ const tick = (): void => {
     return true;
   });
   g.globalAlpha = 1;
-  raf = parts.length ? requestAnimationFrame(tick) : 0;
+  if (parts.length) raf = requestAnimationFrame(tick);
+  else {
+    raf = 0;
+    releaseCanvas();
+  }
+};
+/** A full-screen canvas at device pixels is ~12MB of backing store on a 3x
+ *  phone. Shrink it to nothing between bursts; the next tick sizes it back. */
+const releaseCanvas = (): void => {
+  if (canvas && canvas.width) {
+    canvas.width = 0;
+    canvas.height = 0;
+  }
 };
 
 /* ---------- flying sprites ---------- */

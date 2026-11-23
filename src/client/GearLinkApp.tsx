@@ -172,7 +172,13 @@ import {
 import { DRAG_SLOP, clampPan, panBounds } from './state/mapPan.js';
 import { packSummary, toOpenCards } from './state/packs.js';
 import { Timers } from './state/timers.js';
-import { buildView, dragOnly, dragView, type View } from './view/buildView.js';
+import {
+  buildView,
+  dragOnly,
+  dragView,
+  syncScenes,
+  type View,
+} from './view/buildView.js';
 import { Screen } from './view/Screen.js';
 import type { FxRect } from './fx/fx.js';
 import { teardown as teardownFx } from './fx/fx.js';
@@ -424,6 +430,7 @@ export class GearLinkApp extends Component<GearLinkProps, AppState> {
     this.syncMusic();
     window.addEventListener('resize', this.measureFtue);
     window.addEventListener('orientationchange', this.measureFtue);
+    syncScenes(this);
   }
 
   /** The leaving screen, caught before React swaps it, so it can play out. */
@@ -443,6 +450,7 @@ export class GearLinkApp extends Component<GearLinkProps, AppState> {
     snap: PageSnap | null
   ): void {
     const st = this.state;
+    syncScenes(this);
     if (snap) playPage(snap, this.measureFtue);
     if (this.prevPhase !== st.phase) {
       this.prevPhase = st.phase;

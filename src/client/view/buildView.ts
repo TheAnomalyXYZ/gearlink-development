@@ -275,6 +275,20 @@ const levelStrip = (p: {
     lvStackImg: held[0]?.img ?? '',
   };
 };
+/**
+ * Bring the DOM-only scenes (the pack stage, the victory sequence) in line
+ * with the app's state, and point the effect layers' redraw hooks at it.
+ * Called after React commits - never from render, which must not touch the
+ * page and which StrictMode runs twice.
+ */
+export const syncScenes = (app: ViewApp): void => {
+  const bump = () => app.setState((s) => ({ fxGen: (s.fxGen || 0) + 1 }));
+  fx.setRollNotify(bump);
+  setScenesNotify(bump);
+  syncPackStage(app, fxHelpers());
+  syncVictory(app, { ...fxHelpers(), heartIcon: HEART_PIECE_ICON });
+};
+
 /** What the FX layer needs from the asset tables. */
 const fxHelpers = () => ({
   packById,
@@ -1472,7 +1486,7 @@ export const buildView = (app: ViewApp): View => {
       {
         title: 'Burn, Mark, Frost',
         detail:
-          'On the enemy. Burn ticks its value at the end of every turn, then decays by 1. Mark is consumed by your next attack link: x1.5 at one stack, x1.75 at two, x2.25 at three. Frost stalls the charge meter one turn per stack.',
+          'On the enemy. Burn ticks its value at the end of every turn, then decays by 1. Mark is consumed by your next attack link: x1.5 at one stack, x1.75 at two, x2.25 at three. Frost stalls the charge meter for up to 2 turns, and cannot be reapplied until the enemy thaws and charges once.',
         meta: 'ENEMY',
         metaColor: '#FF8A3D',
       },
@@ -2688,11 +2702,6 @@ export const buildView = (app: ViewApp): View => {
     gems: st.profile.gems,
     // Wallet readouts roll toward the new balance instead of jumping.
     ...(() => {
-      const bump = () => app.setState((s) => ({ fxGen: (s.fxGen || 0) + 1 }));
-      fx.setRollNotify(bump);
-      setScenesNotify(bump);
-      syncPackStage(app, fxHelpers());
-      syncVictory(app, { ...fxHelpers(), heartIcon: HEART_PIECE_ICON });
       const c = fx.rolled('coins', st.profile.coins);
       const g = fx.rolled('gems', st.profile.gems);
       return {
@@ -2967,6 +2976,7 @@ export const buildView = (app: ViewApp): View => {
             short: g.name.replace(/^(Warrior|Archer|Mage) /, ''),
             tier: n > 0 ? g.rarity : 'none',
             tileClass: 'glb-tile' + (ready ? ' glb-tile-ready' : ''),
+            ready,
             tileAnim: leveled
               ? 'glbTileLeveled 900ms cubic-bezier(.3,1.5,.5,1) 120ms both'
               : undefined,
@@ -2991,7 +3001,8 @@ export const buildView = (app: ViewApp): View => {
             bd: n > 0 ? col : '#304A69',
             opacity: n > 0 ? 1 : 0.45,
             filter: n > 0 ? 'none' : 'grayscale(1) brightness(.45)',
-            glow: shiny ? '0 0 10px 1px ' + col : 'none',
+            // The rarity glow lives on the wrapper's pulse layer (game.css).
+            glow: 'none',
             sheenDisplay: shiny ? 'block' : 'none',
             sheenDelay: ((gi % 7) * 0.45).toFixed(2) + 's',
             lockDisplay: n > 0 ? 'none' : 'flex',

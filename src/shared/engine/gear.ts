@@ -9,6 +9,7 @@ import type {
 import { GEAR } from './gear-data.js';
 import { RIDER_BY_ID } from './rider-data.js';
 import { atLevel } from './upgrade.js';
+import { FROST_MAX_STACKS } from './constants.js';
 
 export { GEAR, RIDER_BY_ID };
 
@@ -122,9 +123,14 @@ export const RIDERS: Record<
     color: '#7FD8FF',
     on: 'monster',
     icon: '/art/PocketKnights/Battle/Effects/Frost.png',
-    verb: (v) => 'Apply ' + v + ' Frost',
+    verb: (v) => {
+      const turns = Math.min(v, FROST_MAX_STACKS);
+      return 'Freeze for ' + turns + (turns === 1 ? ' turn' : ' turns');
+    },
     blurb:
-      'Each stack stalls the charge meter for one turn, delaying the swing.',
+      'Stalls the charge meter for that many turns, at most ' +
+      FROST_MAX_STACKS +
+      ". It doesn't stack: a frozen enemy has to thaw and charge once before it can be frozen again.",
   },
   strength: {
     type: 'Gain Strength',

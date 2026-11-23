@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { CELLS, MIN_LINK } from './constants.js';
+import { CELLS, FROST_MAX_STACKS, MIN_LINK } from './constants.js';
 import { areAdjacent, hasAnyMove, isSuper, orbTypeOf } from './board.js';
 import { defaultLoadout, loadoutIsLegal } from './gear.js';
 import { Run, scoreOf } from './run.js';
@@ -135,4 +135,41 @@ void test('the server will not credit a run whose moves were never legal', () =>
     moves: [[0, 5, 10]],
   });
   assert.equal(bogus.ok, false);
+});
+
+void test('frost stalls at most FROST_MAX_STACKS turns and never refreshes', () => {
+  // Every piece a frost build would bring, so frost fires as often as it can.
+  const picked = [
+    'Mage-Weapon-Epic-Base',
+    'Mage-Weapon-Rare-Base',
+    'Mage-Off-Hand-Rare-Base',
+    'Mage-Off-Hand-Epic-Base',
+    'Mage-Chest-Rare-Base',
+  ];
+  let applied = 0;
+  for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+    const run = new Run({
+      seed: seed * 7919,
+      heroClass: 'Mage',
+      picked,
+      locationId: 'castle',
+    });
+    let state: RunState = run.start();
+    for (let t = 0; t < 250; t++) {
+      const move = anyMove(state.board);
+      if (!move) break;
+      const before = state.stx.frost;
+      const out = run.step(state, move);
+      assert.ok(out);
+      const after = out.bs.stx.frost;
+      assert.ok(after <= FROST_MAX_STACKS, 'frost past its cap: ' + after);
+      // Still frozen going in: it can only have thawed one turn, not been
+      // topped back up.
+      if (before > 0) assert.ok(after <= before - 1, 'frost refreshed');
+      else if (after > 0) applied++;
+      state = out.bs;
+      if (out.battleWon || out.over || !hasAnyMove(state.board)) break;
+    }
+  }
+  assert.ok(applied > 0, 'the frost kit never froze anything');
 });

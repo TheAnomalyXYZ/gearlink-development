@@ -1855,31 +1855,26 @@ a:hover {
 /* Gear tiles by rarity: Rare breathes a glow, Epic and Legendary bob their art
    (and keep the sheen), Legendary also wears a spinning aura ring. A piece
    that can level up pulses green with a rising arrow. */
-@keyframes glbGlowRare {
+/* The rarity glow is drawn once, on a layer behind the tile, and only its
+   opacity breathes: animating box-shadow itself repaints every glowing tile
+   every frame, which a full bag of Rares and Epics turns into a steady drain
+   on a phone. */
+@keyframes glbGlowPulse {
   0%,
   100% {
-    box-shadow: 0 0 0 0 rgba(79, 146, 240, 0);
+    opacity: 0;
   }
   50% {
-    box-shadow: 0 0 9px 1px rgba(79, 146, 240, 0.75);
+    opacity: 1;
   }
 }
-@keyframes glbGlowEpic {
+@keyframes glbGlowPulseLit {
   0%,
   100% {
-    box-shadow: 0 0 6px 0 rgba(164, 107, 232, 0.55);
+    opacity: 0.45;
   }
   50% {
-    box-shadow: 0 0 14px 3px rgba(164, 107, 232, 0.95);
-  }
-}
-@keyframes glbGlowLegend {
-  0%,
-  100% {
-    box-shadow: 0 0 8px 1px rgba(244, 183, 64, 0.6);
-  }
-  50% {
-    box-shadow: 0 0 18px 4px rgba(255, 226, 112, 1);
+    opacity: 1;
   }
 }
 @keyframes glbReady {
@@ -1981,14 +1976,31 @@ a:hover {
     transform: translateY(-100%);
   }
 }
-.glb-tile[data-rarity='Rare'] {
-  animation: glbGlowRare 2.8s ease-in-out infinite;
+.glb-tile-wrap::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 3px;
+  pointer-events: none;
+  opacity: 0;
+  will-change: opacity;
 }
-.glb-tile[data-rarity='Epic'] {
-  animation: glbGlowEpic 2.4s ease-in-out infinite;
+.glb-tile-wrap[data-rarity='Rare']::before {
+  box-shadow: 0 0 9px 1px rgba(79, 146, 240, 0.75);
+  animation: glbGlowPulse 2.8s ease-in-out infinite;
 }
-.glb-tile[data-rarity='Legendary'] {
-  animation: glbGlowLegend 2s ease-in-out infinite;
+.glb-tile-wrap[data-rarity='Epic']::before {
+  box-shadow: 0 0 14px 3px rgba(164, 107, 232, 0.95);
+  animation: glbGlowPulseLit 2.4s ease-in-out infinite;
+}
+.glb-tile-wrap[data-rarity='Legendary']::before {
+  box-shadow: 0 0 18px 4px rgba(255, 226, 112, 1);
+  animation: glbGlowPulseLit 2s ease-in-out infinite;
+}
+/* Ready beats rarity: the tile's own green pulse is the thing to notice. */
+.glb-tile-wrap[data-ready]::before {
+  animation: none;
+  opacity: 0;
 }
 /* Ready beats rarity: the green pulse is the thing to notice. */
 .glb-tile.glb-tile-ready {

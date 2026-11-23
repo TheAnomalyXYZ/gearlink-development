@@ -43,6 +43,7 @@ import {
   LOCATION_SCORE_STEP_X100,
   WAVE_CLEAR_BONUS,
   WAVE_STR_GROWTH_BANDS,
+  FROST_MAX_STACKS,
 } from './constants.js';
 import {
   ASCENSION_HP_X100,
@@ -622,6 +623,7 @@ export class Run {
       }
     } else {
       // FROST stalls the charge instead of advancing it, one stack per turn.
+      const wasFrozen = stx.frost > 0;
       if (stx.frost > 0) stx.frost -= 1;
       else meter++;
       if (meter >= current.period) {
@@ -644,8 +646,14 @@ export class Run {
       }
       if (playerHp <= 0) over = true;
       // Frost applied by THIS link stalls the next charge, not the one that was
-      // already resolving above.
-      for (const rd of fired) if (rd.r === 'frost') stx.frost += rd.v;
+      // already resolving above. It does not stack or refresh: an enemy still
+      // frozen - or thawing this very turn - shrugs it off, and no freeze
+      // lasts past FROST_MAX_STACKS. Stacked, a frost build could keep the
+      // meter from ever filling.
+      if (!wasFrozen)
+        for (const rd of fired)
+          if (rd.r === 'frost')
+            stx.frost = Math.max(stx.frost, Math.min(FROST_MAX_STACKS, rd.v));
     }
     if (m.brittleBlock) block = 0;
 

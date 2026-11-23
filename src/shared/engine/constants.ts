@@ -61,6 +61,10 @@ export const BRUTE_STR_X100 = 180;
 export const SWARM_HP_X100 = 35;
 export const WARDEN_BLOCK_CAP_X100 = 120;
 
+/** The most turns one Frost can stall the enemy's meter. Frost never stacks
+ *  or refreshes while it holds, so the enemy always gets to swing. */
+export const FROST_MAX_STACKS = 2;
+
 export const BLOCK_CAP_OF_STRENGTH_X100 = 250;
 export const BLOCK_OVERFLOW_X100 = 25;
 export const BLOCK_HARD_CAP_OF_STRENGTH_X100 = 700;

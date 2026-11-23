@@ -121,7 +121,7 @@ Many cards carry a **rider**: a bonus that only fires when the link is **long en
 | --- | --- | --- |
 | 🔥 **Burn** | Enemy | Deals that much damage at the end of every turn, then drops by 1. Can finish an enemy off. |
 | 🎯 **Mark** | Enemy | Your next attack link uses up a Mark stack: ×1.5 at 1 stack, ×1.75 at 2, ×2.25 at 3. Set it up, then cash it in. |
-| ❄️ **Frost** | Enemy | Each stack stalls the enemy's charge meter for one turn, delaying its swing. |
+| ❄️ **Frost** | Enemy | Stalls the enemy's charge meter for that many turns, **at most 2**. Frost doesn't stack: a frozen enemy has to thaw and charge once before it can be frozen again. |
 | 💪 **Strength** | You | Permanent for the battle: every attack link hits for that much more. |
 | 🛡️ **Grit** | You | Permanent for the battle: every block link gives that much more block. |
 
@@ -221,5 +221,5 @@ Variants are recoloured remixes of existing pieces. Same slot and rarity, **1 le
 
 - **Archer + Mark:** Stack Mark with long links on Sylvan Plate or Rabbit Talisman, then cash it in with a big Zephyr Bow link for ×2.25 damage.
 - **Mage + Burn:** Burn keeps ticking while you block and heal. Molten Amulet's Burn 5 on a 4-link is one of the strongest riders in the game.
-- **Mage + Frost:** Frost Staff or Frozen Tome can freeze an elite's meter long enough to skip its heavy hit.
+- **Mage + Frost:** Frost Staff or Frozen Tome can freeze an elite's meter for 2 turns, buying time to block or heal before its heavy hit. A Frost value above 2 still freezes for 2.
 - **Hero + Strength:** Leather Helm's Strength 3 stacks for the whole battle. Get it early and every sword link after it hits harder. Pair with Dragon Crest's Grit for a shield that grows every link.

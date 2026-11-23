@@ -6785,6 +6785,9 @@ const ScreenBody = ({ v }: { v: View }) => (
                       <Fragment key={cI}>
                         <div
                           onClick={c.inspect}
+                          className="glb-tile-wrap"
+                          data-rarity={c.tier}
+                          data-ready={c.ready ? '' : undefined}
                           style={{
                             position: 'relative',
                             width: '100%',
