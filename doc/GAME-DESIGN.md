@@ -106,6 +106,39 @@ Real-time 3-minute PvP against other players' loadouts (played by the game's AI)
 
 ## Moderator tools
 
-- An admin panel in the game, with analytics and player management.
-- Moderators' purchases go to a tester stream, kept out of the real numbers.
-- A moderator can reset their own account to replay from the start.
+Moderators of the subreddit the app runs in get extra controls. The game checks the subreddit's moderator list, cached for 5 minutes, so a newly added moderator can wait that long to see them.
+
+### Build chip
+
+- A yellow `build <sha>` chip sits in the bottom-left corner of every Gearlink post and of the expanded game, for moderators only.
+- A tap copies the build id: the short commit and the build date. A `+` after the commit means the build was made with uncommitted changes.
+- The settings window also shows the version and build to every player, but there it cannot be copied.
+
+### Subreddit menu
+
+The subreddit's "⋯" menu has three moderator-only items:
+
+- **Create a Gearlink post:** posts a general Gearlink post, meant to be pinned as the main place to play.
+- **Post today's Daily Battle:** posts it if the scheduler has not.
+- **Post this week's War Chest:** posts it if the scheduler has not.
+
+The last two refuse to post twice.
+
+### Admin panel
+
+Open it from the game: Settings, then **ADMIN**. Only moderators see the button.
+
+- **Overview, Economy and Quests tabs:** daily analytics by UTC day, shown over 7, 30 or 90 days. They cover players, runs and wins, the tutorial, packs, quests, streaks, invites, purchases and spending. Moderators' purchases are counted separately, so test buys never read as revenue.
+- **Export:** "Export all analytics" copies every kept day (up to 180) and a player snapshot to the clipboard as JSON. It holds counts only, with no usernames.
+- **Players tab:** list and search players, and read a player's stored profile.
+  - **Gift** coins, gems, heart pieces or unopened packs, up to 100,000 of each. A gift only adds; nothing can be taken away.
+  - **Reset** a player back to a fresh account.
+  - Gifting and resetting need full ("all") moderator permissions, and neither works on your own account.
+- **Reset my account:** a box at the bottom of the panel, with a confirm step. It wipes your profile, this period's quests, your login streak, your invite record, any half-opened pack and your duel entry, so the first-run tutorial plays again. Your per-post ladder scores are kept.
+
+### Not available
+
+- No way to give yourself anything: gifts cannot target your own account.
+- No way to grant specific gear, gear levels or outfits, or to set map progress, player level or ascension.
+- No way to skip or jump within the tutorial.
+- No debug menu.
