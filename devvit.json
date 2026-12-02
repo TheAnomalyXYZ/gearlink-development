@@ -1,6 +1,6 @@
 {
   "$schema": "https://developers.reddit.com/schema/config-file.v1.json",
-  "name": "gearlink-dev",
+  "name": "gearlink-game",
   "post": {
     "dir": "dist/client",
     "entrypoints": {
@@ -100,5 +100,8 @@
         "accountingType": "INSTANT"
       }
     ]
+  },
+  "dev": {
+    "subreddit": "gearlink_game_dev"
   }
 }
