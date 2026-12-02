@@ -126,6 +126,12 @@ There is deliberately no endpoint a client can call to grant itself gems.
 ## Commands
 
 - `npm run dev` — playtest live on Reddit (needs `npm run login` first)
+- `npm run dev:storybook` — preview the screens locally with no Devvit server,
+  at http://localhost:5180/storybook/ (set `STORYBOOK_PORT` to change the
+  port). Screen stories draw the real `Screen` from mock state; the "Live app"
+  stories run the real app on a mock API (`src/client/storybook/mockApi.ts`),
+  and the admin panel story runs on mock analytics. Stories are listed in
+  `src/client/storybook/stories.tsx`. The storybook never plays audio.
 - `npm run build` — build client and server
 - `npm run test:types` — typecheck every project
 - `npm run test:unit` — engine determinism, replay verification, and a render
