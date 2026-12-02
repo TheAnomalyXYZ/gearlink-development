@@ -412,6 +412,8 @@ export type ChallengeViewer = {
   username: string;
   /** Snoovatar, or empty when the account has none. */
   avatar: string;
+  /** Moderates this subreddit: shows the build chip. */
+  isModerator: boolean;
 };
 
 /**
@@ -623,12 +625,7 @@ export type ReferralAttachRequest = { data: string };
 /** What opening an invite link did: `attached` pays the welcome gift. The
  *  other outcomes are silent - the link simply does nothing. */
 export type ReferralAttachOutcome =
-  | 'attached'
-  | 'already'
-  | 'self'
-  | 'not-new'
-  | 'unknown-inviter'
-  | 'invalid';
+  'attached' | 'already' | 'self' | 'not-new' | 'unknown-inviter' | 'invalid';
 
 export type ReferralAttachResponse = {
   type: 'referralAttach';

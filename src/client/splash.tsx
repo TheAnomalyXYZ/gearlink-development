@@ -10,6 +10,7 @@ import type {
 } from '../shared/api.js';
 import { context, requestExpandedMode, showToast } from '@devvit/web/client';
 import { Booting } from './components/BootScreens.js';
+import { ModBuildChip } from './components/ModBuildChip.js';
 import { bootData } from './state/boot.js';
 import { Challenge } from './splash-card.js';
 import { Chest } from './splash-chest.js';
@@ -216,6 +217,16 @@ export const Splash = () => {
   }, []);
 
   if (!res) return <div className="h-screen w-full" style={SHELL} />;
+  return (
+    <>
+      <SplashBody res={res} />
+      <ModBuildChip show={!!res.viewer?.isModerator} />
+    </>
+  );
+};
+
+/** The post's inline view for the server's answer. */
+const SplashBody = ({ res }: { res: ChallengeResponse }) => {
   if (res.card)
     return (
       <Challenge

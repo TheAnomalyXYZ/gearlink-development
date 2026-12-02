@@ -1573,13 +1573,14 @@ api.get('/challenge', async (c) => {
   // The reader fills the open side of the plate, so they are looked up with
   // the card. A logged-out visitor has no handle and gets no face, which the
   // card already draws as the anonymous seat.
-  const [card, poster, chestWeek, avatar] = await Promise.all([
+  const [card, poster, chestWeek, avatar, isModerator] = await Promise.all([
     // While duels are off a challenge post made earlier opens like any other
     // post, rather than inviting readers into a mode they cannot play.
     DUEL_ENABLED ? readChallengeCard(postId) : Promise.resolve(null),
     readPoster(postId),
     readWarChestWeek(postId).catch(() => null),
     username ? snoovatarOf(username) : Promise.resolve(''),
+    isModeratorSafe(userId),
   ]);
   // A War Chest post draws its own week's chest and the reader's wallet, so
   // giving can happen right there in the feed.
@@ -1596,7 +1597,7 @@ api.get('/challenge', async (c) => {
     card,
     poster: card ? null : poster,
     chest,
-    viewer: username ? { username, avatar } : null,
+    viewer: username ? { username, avatar, isModerator } : null,
   });
 });
 

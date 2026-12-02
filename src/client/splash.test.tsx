@@ -65,7 +65,10 @@ void test('a challenge post shows the duellist, not the game splash', () => {
 void test('the reader stands on the open side of the plate', () => {
   const card = cardFor(900);
   const html = renderToStaticMarkup(
-    <Challenge card={card} viewer={{ username: 'reader', avatar: '/a.png' }} />
+    <Challenge
+      card={card}
+      viewer={{ username: 'reader', avatar: '/a.png', isModerator: false }}
+    />
   );
   assert.ok(html.includes('u/reader'), 'the reader is not named');
   assert.ok(html.includes('src="/a.png"'), 'the reader has no face');
@@ -81,7 +84,7 @@ void test('a reader with no avatar gets plain Snoo, not a blank box', () => {
   const noAvatar = renderToStaticMarkup(
     <Challenge
       card={cardFor(900)}
-      viewer={{ username: 'reader', avatar: '' }}
+      viewer={{ username: 'reader', avatar: '', isModerator: false }}
     />
   );
   assert.ok(

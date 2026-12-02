@@ -117,6 +117,7 @@ import {
 import type { Volumes } from './audio/audio.js';
 import { BGM, regionBgm } from './audio/tracks.js';
 import { Booting, Fatal } from './components/BootScreens.js';
+import { ModBuildChip } from './components/ModBuildChip.js';
 import {
   FTUE_ARROW_GAP,
   FTUE_DOING,
@@ -3638,6 +3639,8 @@ export class GearLinkApp extends Component<GearLinkProps, AppState> {
     return (
       <>
         <Screen v={this.view()} />
+        {/* In a post, the inline view around the game draws the chip. */}
+        <ModBuildChip show={this.state.isMod && !this.postMode} />
         {this.state.adminOpen && (
           <Suspense fallback={null}>
             <AdminPanel
