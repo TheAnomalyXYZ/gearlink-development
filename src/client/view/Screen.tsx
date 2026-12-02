@@ -10935,7 +10935,10 @@ const ScreenBody = ({ v }: { v: View }) => (
                     borderRadius: '12px 2px 12px 2px',
                     boxShadow: '0 4px 0 0 rgba(0,0,0,.25)',
                     padding: '10px',
-                    pointerEvents: 'auto',
+                    // A step the player completes by acting must not swallow
+                    // taps: on a phone the card can sit over the very gear or
+                    // map it asks them to tap. SKIP alone stays tappable.
+                    pointerEvents: v.ftueInteractive ? 'none' : 'auto',
                     display: 'flex',
                     flexDirection: 'column',
                     gap: '7px',
@@ -11060,6 +11063,7 @@ const ScreenBody = ({ v }: { v: View }) => (
                         onClick={v.endFtue}
                         style={{
                           cursor: 'pointer',
+                          pointerEvents: 'auto',
                           fontSize: '10px',
                           color: '#485E9C',
                           letterSpacing: '.06em',
