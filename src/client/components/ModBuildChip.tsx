@@ -6,7 +6,8 @@ const MOD_COLOR = '#f5c044';
 
 /**
  * A small moderator-only chip in the bottom-left corner showing the build's
- * commit; a tap copies the whole build line (commit and date), so a moderator
+ * commit; a tap copies the whole build line (commit and build time in UTC and
+ * JST), so a moderator
  * can grab it without opening settings. A trailing `+` on the commit means the
  * build was made with uncommitted changes (see `buildId` in `vite.config.ts`).
  */
