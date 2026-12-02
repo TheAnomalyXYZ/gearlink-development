@@ -9,7 +9,12 @@ const buildId = (): string => {
   const date = new Date().toISOString().slice(0, 10);
   try {
     const sha = execSync('git rev-parse --short HEAD', { encoding: 'utf8' });
-    return sha.trim() + ' ' + date;
+    // A trailing "+" means the build was made from a working tree with
+    // uncommitted changes, so the sha names only the parent commit.
+    const dirty = execSync('git status --porcelain', { encoding: 'utf8' })
+      ? '+'
+      : '';
+    return sha.trim() + dirty + ' ' + date;
   } catch {
     return date;
   }
