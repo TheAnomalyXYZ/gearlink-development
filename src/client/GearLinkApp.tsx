@@ -739,9 +739,13 @@ export class GearLinkApp extends Component<GearLinkProps, AppState> {
   perk() {
     return HERO_PERKS[this.state.heroClass] ?? HERO_PERKS.Hero;
   }
-  /** Memoised on `picked` and the level table: the view and the input handlers
-   *  ask for this many times per render, and it only changes when they do. */
+  /** The gear the board's orbs stand for. Once a battle has been dealt, that
+   *  is the run's own loadout: `bs` outlives the battle, and the view still
+   *  draws its board while the player changes gear, so reading `picked` there
+   *  would crash the render the moment every slot is emptied. Before any
+   *  battle it is `picked`, memoised on it and the level table. */
   loadout(): Gear[] {
+    if (this.run) return this.run.loadout;
     const picked = this.state.picked;
     const levels = this.state.profile.gearLevels;
     if (
