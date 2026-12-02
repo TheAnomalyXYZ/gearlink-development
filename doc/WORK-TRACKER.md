@@ -4,11 +4,13 @@ Big branch: `feat/dec-2` (cut from `dev` at `336f8f0`). Each stream works on a s
 
 | # | Stream | Branch | Status |
 |---|---|---|---|
-| 1 | In-feed touch: the grid scrolls the post on mobile | `feat/dec-2` | Likely fix merged; needs a phone test |
+| 1 | In-feed touch: the grid scrolls the post on mobile | `feat/dec-2` | Android app takes every drag in the feed; plan: tap-only controls in the feed |
 | 2 | Storybook, modeled on the Dice Fight storybook | `feat/dec-2` | Merged |
 | 3 | Equip flow bugs | `feat/dec-2` | Two fixes merged; design calls open; needs a phone test |
 | 4 | Mod-only build number, tap to copy | `feat/dec-2` | Merged; needs a playtest check |
 | 5 | Data growth and Redis performance | not started | Audit done; fixes not started |
+| 6 | Expanding a post loses the player's place | not started | Investigated; option to pick |
+| 7 | Player management for support, like Dice Fight's | not started | To scope |
 
 ## 1. In-feed touch scrolling
 
@@ -22,6 +24,9 @@ Notes:
 - Open risk: if iOS still scrolls, the web code probably cannot fix it. The fallback would be a drag on the board that opens the expanded view.
 - Sword & Supper's mini post does not help: it lets swipes scroll the feed because it has no dragging.
 - Not ruled out: an overlay covering the board in post mode.
+- Playtest result, Android Reddit app, 2026-12-02 (temporary `TouchDebug` readout): the game cancels the touch start and the first moves (`prevented=true`), then after a few moves the app sends `pointercancel`/`touchcancel` and scrolls the feed. The web page cannot stop this. Taps work; drags do not. Drags work in the expanded game. iOS not tested.
+- Applies to every drag in the feed, not only the board: the volume sliders too.
+- Next: make every feed interaction work by taps (tap-to-link on the board; tap or +/- on sliders), list all other drag controls in post mode, and ask in r/Devvit whether inline posts can keep a drag. Remove `TouchDebug` once settled.
 
 ## 2. Storybook
 
@@ -77,3 +82,32 @@ Notes:
 - The build stamp (`vite.config.ts`) now adds `+` to the sha when the build had uncommitted changes.
 - Checks: types, 233 unit tests and lint pass.
 - To check on a playtest: the chip does not cover the game's bottom-left controls, and it is hidden for a non-moderator account.
+
+## 6. Expanding a post loses the player's place
+
+- [ ] Expanding a post that is already being played in the feed often reloads the game or switches to a different view, instead of keeping the player where they were.
+- Goal: Gearlink is fully playable in the feed, so expanding should show the same game bigger with no state change. A "start game" change on expand suits posts whose feed view is only a title card (for example a logged-out reader's splash).
+- Known so far: the feed view (`splash.html`) and the expanded view (`game.html`) are separate pages, so expanding loads a new page. `postMode.ts` passes some state across (`setGoTo`, `saveLiveRun`, `saveUnsentRun`).
+- Every game button that expands calls `requestExpandedMode(e, 'game')`, which loads `game.html` from scratch. Only `gl:go` and a saved battle (`gl:liveRun`) carry over. Post mode is fixed when the app mounts.
+- Surprising transitions:
+  - Map, EXPANDED MODE row: lands on the title screen, because nothing says where to go.
+  - Mid-battle on a general post: the same battle comes back, but after a loading screen and with moves replayed.
+  - Mid-tutorial fight: a fresh tutorial fight starts. Likely a bug: `routeAfterBoot` starts the tutorial (`GearLinkApp.tsx:1719`) before reading `'resume'`.
+  - Victory screen, OPEN IN EXPANDED MODE: lands on the title screen; the battle's saved state was already cleared.
+  - Daily post mid-battle: resumes correctly, after a reload. From an ended Daily poster, PLAY opens the title screen.
+  - War Chest post: opens the chest screen (deliberate).
+  - Back to the feed: the inline post is not refreshed, so it can still show an old battle.
+- Possible: Devvit's protocol says a `requestExpandedMode` call with no entry must expand the same view without reloading it. The call is experimental and hidden from the types, and whether iOS, Android and web honor it is unknown until a playtest.
+- Unknown: what Reddit's own expand control opens. A guess (low confidence) is that it reloads `splash.html` expanded, so the post boots again in post mode.
+- Options:
+  1. Expand in place: call `requestExpandedMode` with no entry, and let post mode follow the view mode. One-day playtest probe first; then medium work (post mode is read in about 23 places).
+  2. Make the handoff faithful: always pass where the player is, fix the tutorial ordering, and refresh the inline post when it regains focus. Small to medium; a loading screen remains.
+  3. When `splash.html` boots already expanded, start as the full game and resume the saved battle. Small; pairs with option 2.
+
+## 7. Player management for support
+
+- [ ] Work out player-management tools like Dice Fight's admin panel, so Margaret can resolve player complaints: gift specific items to a player, and set or restore their progress.
+- Gearlink today (Players tab): gift coins, gems, heart pieces and unopened packs, and reset a player to a fresh account. Both need full moderator permissions, and neither works on your own account.
+- Missing: gifting specific gear, gear copies or levels, or outfits; setting map progress, player level, XP or ascension; restoring a lost item or currency to an exact amount; a record of what was gifted to whom.
+- Dice Fight's admin panel to compare against: `src/client/components/admin/` in `dontdie-reddit` (`GiftSection`, `BulkGiftSection`, `PlayerProgressSection`).
+- Decide: whether to allow gifting or progress changes on your own account for testing (blocked today).
