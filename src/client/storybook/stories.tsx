@@ -612,7 +612,7 @@ export const STORIES: Story[] = [
   post('post-challenge', 'Duel challenge', () => (
     <Challenge
       card={challengeCard()}
-      viewer={{ username: 'tester', avatar: '' }}
+      viewer={{ username: 'tester', avatar: '', isModerator: false }}
       cta={<Enter label="ACCEPT THE CHALLENGE" sparkle />}
     />
   )),
