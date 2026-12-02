@@ -2,13 +2,13 @@
 
 Big branch: `feat/dec-2` (cut from `dev` at `336f8f0`). Each stream works on a side branch in its own worktree under `.claude/worktrees/` and folds into `feat/dec-2` once Margaret approves.
 
-| # | Stream | Branch | Worktree | Status |
-|---|---|---|---|---|
-| 1 | In-feed touch: the grid scrolls the post on mobile | `fix/feed-touch-scroll` | `.claude/worktrees/feed-touch` | Likely fix made, uncommitted; needs a phone test |
-| 2 | Storybook, modeled on the Dice Fight storybook | `chore/storybook` | `.claude/worktrees/storybook` | Built, uncommitted |
-| 3 | Equip flow bugs | `fix/equip-flow` | `.claude/worktrees/equip-flow` | Two fixes made, uncommitted; design calls open; needs a phone test |
-| 4 | Mod-only build number, tap to copy | `feat/dec-2` | main checkout | Built, uncommitted; needs a playtest check |
-| 5 | Data growth and Redis performance | not started | | Audit done; fixes not started |
+| # | Stream | Branch | Status |
+|---|---|---|---|
+| 1 | In-feed touch: the grid scrolls the post on mobile | `feat/dec-2` | Likely fix merged; needs a phone test |
+| 2 | Storybook, modeled on the Dice Fight storybook | `feat/dec-2` | Merged |
+| 3 | Equip flow bugs | `feat/dec-2` | Two fixes merged; design calls open; needs a phone test |
+| 4 | Mod-only build number, tap to copy | `feat/dec-2` | Merged; needs a playtest check |
+| 5 | Data growth and Redis performance | not started | Audit done; fixes not started |
 
 ## 1. In-feed touch scrolling
 
